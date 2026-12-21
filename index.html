@@ -827,8 +827,7 @@
 
     codeEditor.addEventListener("paste", () => {
       showToast("Pasting...");
-      requestAnimationFrame(() => updateLineNumbers(true));
-    });
+      });
 
     let scrollRaf = null;
     codeEditor.addEventListener("scroll", () => {
