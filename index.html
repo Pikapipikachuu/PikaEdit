@@ -8,10 +8,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>PikaEdit — Code Editor &amp; Live Runner</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <style>
     :root {
       --bg-deep: #0f131d;
@@ -28,8 +24,8 @@
       --danger: #fb7185;
       --warn: #fbbf24;
       --sky: #38bdf8;
-      --font-ui: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       --code-line-h: 20px;
     }
 
@@ -43,18 +39,25 @@
 
     .hidden { display: none !important; }
 
+    /* Zero accidental blue selection handles on all UI chrome */
     .brandbar, .topbar, .file-tabs-bar, .wa-dropdown, .tool-strip-bar,
     .sidebar, .workspace-slot-bar, .multi-select-bar, .file-tree,
     .tree-row, .tree-row *, .symbol-bar, .context-menu-card,
     .context-menu-card *, .bottom-sheet, .bottom-sheet *,
     .privacy-modal-header, .privacy-modal-footer, .cozy-card,
     .preview-topbar, .console-header, .exit-fs-pill, .line-numbers,
-    .toast-pill, button {
-      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    .virtual-banner, .virtual-scroller, .virtual-scroller *,
+    .chunk-header, .chunk-header *, .toast-pill, button {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    .code-editor, input, .privacy-modal-body {
-      user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
+    /* Native selection ONLY inside editable code textareas, inputs & privacy policy body */
+    .code-editor, .chunk-textarea, input, .privacy-modal-body {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
     }
 
     .app-container {
@@ -62,6 +65,7 @@
       background: var(--bg-deep); position: relative; overflow: hidden;
     }
 
+    /* 1. Top Brand Bar */
     .brandbar {
       display: flex; align-items: center; justify-content: space-between;
       height: 46px; padding: 0 10px 0 12px; background: var(--bg-panel);
@@ -80,7 +84,9 @@
     }
     .mini-tool-btn:active, .dots-btn:active, .icon-btn:active { transform: scale(0.95); background: var(--bg-hover); }
     .dots-btn { border-color: transparent; background: transparent; width: 32px; }
+    .dots-btn:hover { background: var(--bg-elevated); }
 
+    /* 2. Action Topbar: ONLY Hamburger left + Save (active file) & Run right */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
       height: 44px; padding: 0 10px; background: var(--bg-panel);
@@ -91,11 +97,13 @@
     .action-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 32px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
-      cursor: pointer; border: 1px solid var(--border);
+      font-family: var(--font-ui); cursor: pointer; border: 1px solid var(--border);
     }
+    .action-btn:active { transform: scale(0.96); }
     .action-btn.secondary { background: var(--bg-elevated); color: var(--text-main); }
-    .action-btn.primary { background: var(--mint); color: var(--mint-dark); border-color: var(--mint); font-weight: 700; }
+    .action-btn.primary { background: var(--mint); color: var(--mint-dark); border-color: var(--mint); font-weight: 700; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25); }
 
+    /* 3. Scrollable Quick File Tabs */
     .file-tabs-bar {
       display: flex; align-items: center; gap: 6px; padding: 6px 10px;
       background: var(--bg-deep); border-bottom: 1px solid var(--border-soft);
@@ -110,24 +118,31 @@
     }
     .file-tab-pill.active { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.55); color: var(--mint-bright); font-weight: 600; }
 
+    /* 4. Triple-Dot Dropdown Menu */
     .wa-dropdown {
-      position: absolute; top: 48px; right: 10px; width: 232px;
+      position: absolute; top: 48px; right: 10px; width: 234px;
       background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px;
-      padding: 6px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); z-index: 120;
+      padding: 6px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58); z-index: 120;
     }
+    .preview-dropdown { top: 48px; right: 10px; z-index: 195; }
+
     .wa-menu-item {
       display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
       border: none; border-radius: 9px; background: transparent; color: var(--text-main);
-      font-size: 13px; font-weight: 500; text-align: left; cursor: pointer;
+      font-family: var(--font-ui); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer;
     }
     .wa-menu-item:hover, .wa-menu-item:active { background: var(--bg-hover); }
     .wa-menu-item.danger { color: var(--danger); }
     .wa-item-icon { width: 18px; text-align: center; font-size: 14px; }
     .wa-item-label { flex: 1; }
-    .wa-item-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--bg-panel); color: var(--text-muted); border: 1px solid var(--border); }
+    .wa-item-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: var(--bg-panel); color: var(--text-muted); border: 1px solid var(--border);
+    }
     .wa-item-badge.on { background: rgba(16, 185, 129, 0.18); color: var(--mint-bright); border-color: rgba(16, 185, 129, 0.45); }
     .wa-divider { height: 1px; background: var(--border); margin: 5px 6px; }
 
+    /* 5. Tool Strips (Find & Replace, Delete Lines, Delete Text Range) */
     .tool-strip-bar {
       display: flex; flex-direction: column; gap: 6px; padding: 7px 10px;
       background: var(--bg-panel); border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 22;
@@ -139,26 +154,34 @@
       font-family: var(--font-code); font-size: 12px; outline: none;
     }
     .compact-search-input:focus { border-color: var(--mint); }
-    .num-input { width: 72px; flex: 0 0 72px; text-align: center; }
-    .match-counter { font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; padding: 0 3px; }
+    .num-input { width: 70px; flex: 0 0 70px; text-align: center; }
+    .match-counter { font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; padding: 0 2px; }
     .strip-btn {
       height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg-elevated); color: var(--text-main); font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      background: var(--bg-elevated); color: var(--text-main); font-size: 11.5px; font-weight: 600;
+      font-family: var(--font-ui); cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
     }
+    .strip-btn:active { transform: scale(0.95); }
     .strip-btn.toggle-all.active { background: rgba(16, 185, 129, 0.2); border-color: var(--mint); color: var(--mint-bright); }
     .strip-btn.accent { background: var(--mint); color: var(--mint-dark); border-color: var(--mint); font-weight: 700; }
     .strip-btn.danger { background: rgba(251, 113, 133, 0.16); border-color: rgba(251, 113, 133, 0.5); color: var(--danger); }
 
+    /* 6. Workspace & Explorer Drawer */
     .workspace { display: flex; flex: 1; min-height: 0; position: relative; overflow: hidden; }
 
     .sidebar {
-      position: absolute; top: 0; left: 0; bottom: 0; width: 288px; max-width: 84vw;
+      position: absolute; top: 0; left: 0; bottom: 0; width: 290px; max-width: 85vw;
       background: var(--bg-panel); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; transform: translateX(-102%);
-      transition: transform 0.2s ease; z-index: 60; box-shadow: 10px 0 32px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); z-index: 60;
+      box-shadow: 10px 0 32px rgba(0, 0, 0, 0.52);
     }
     .sidebar.open { transform: translateX(0); }
-    @media (min-width: 860px) { .sidebar { position: relative; transform: translateX(0); box-shadow: none; } .backdrop { display: none !important; } }
+    @media (min-width: 860px) {
+      .sidebar { position: relative; transform: translateX(0); box-shadow: none; }
+      .backdrop { display: none !important; }
+    }
 
     .backdrop {
       position: absolute; inset: 0; background: rgba(5, 8, 15, 0.62);
@@ -167,13 +190,15 @@
     .backdrop.show { opacity: 1; pointer-events: auto; }
 
     .sidebar-single-actions {
-      display: flex; align-items: center; gap: 5px; padding: 8px;
+      display: flex; align-items: center; gap: 4px; padding: 8px;
       border-bottom: 1px solid var(--border-soft); background: var(--bg-panel); flex-shrink: 0;
     }
     .exp-pill-btn {
       flex: 1; height: 28px; padding: 0 5px; border-radius: 7px; border: 1px solid var(--border);
-      background: var(--bg-elevated); color: var(--text-main); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      background: var(--bg-elevated); color: var(--text-main); font-size: 11px; font-weight: 600;
+      font-family: var(--font-ui); cursor: pointer; white-space: nowrap;
     }
+    .exp-pill-btn:active { transform: scale(0.95); }
     .exp-pill-btn.mint { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--mint-bright); }
     .exp-pill-btn.danger { color: var(--danger); border-color: rgba(251, 113, 133, 0.32); }
 
@@ -184,8 +209,12 @@
     .slot-nav-btn {
       background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-main);
       width: 22px; height: 22px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
     }
-    .slot-label { font-weight: 700; color: var(--mint-bright); cursor: pointer; flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot-label {
+      font-weight: 700; color: var(--mint-bright); cursor: pointer; flex: 1;
+      text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
     .slot-hint { font-size: 9.5px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
 
     .multi-select-bar {
@@ -194,7 +223,10 @@
     }
     .multi-select-count { font-size: 11.5px; font-weight: 600; color: #fecdd3; }
 
-    .file-tree { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 6px 24px; touch-action: pan-y; }
+    .file-tree { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 6px 28px; touch-action: pan-y; }
+    .file-tree.slot-slide-in { animation: slotSlideIn 0.16s ease-out; }
+    @keyframes slotSlideIn { from { opacity: 0.4; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+
     .tree-row {
       display: flex; align-items: center; justify-content: space-between; min-height: 36px;
       padding: 5px 8px; border-radius: 8px; margin-bottom: 2px; cursor: pointer;
@@ -205,19 +237,29 @@
     .tree-row.swipe-deleting { background: rgba(251, 113, 133, 0.28) !important; color: #fecdd3 !important; }
     .tree-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
     .file-select-checkbox { width: 15px; height: 15px; accent-color: var(--mint); flex-shrink: 0; }
+    .tree-caret { font-size: 11px; width: 12px; color: var(--text-muted); flex-shrink: 0; }
     .tree-icon { font-size: 14px; flex-shrink: 0; }
     .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-mini-btn.plus-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--mint-bright); font-size: 15px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
 
+    /* 7. Editor Container — Normal (<220 lines) + True Virtualized Mode (220–50,000+ lines) */
     .editor-wrapper {
-      flex: 1; display: flex; min-width: 0; min-height: 0;
-      background: var(--bg-deep); position: relative; overflow: hidden;
-      contain: strict;
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: var(--bg-deep); position: relative; overflow: hidden; contain: strict;
+    }
+
+    /* Normal Small-File Editor */
+    .normal-editor-wrap {
+      flex: 1; display: flex; min-width: 0; min-height: 0; position: relative; overflow: hidden;
     }
     .line-numbers {
       width: 48px; padding: 12px 6px 12px 0; background: var(--bg-panel); border-right: 1px solid var(--border-soft);
-      color: #54617a; font-family: var(--font-code); font-size: 13px; line-height: var(--code-line-h);
-      text-align: right; white-space: pre; overflow: hidden; flex-shrink: 0;
-      contain: strict;
+      color: #54617a; font-family: var(--font-code); font-size: 12.5px; line-height: var(--code-line-h);
+      text-align: right; white-space: pre; overflow: hidden; flex-shrink: 0; contain: strict;
     }
     .editor-stage {
       flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden;
@@ -231,11 +273,85 @@
     .highlight-backdrop.word-wrap, .code-editor.word-wrap { white-space: pre-wrap; word-wrap: break-word; overflow-x: hidden; }
     .highlight-backdrop { display: none; z-index: 1; color: transparent; background: var(--bg-deep); pointer-events: none; }
     .editor-stage.hl-on .highlight-backdrop { display: block; }
-    .highlight-backdrop mark.hl-match { background: rgba(52, 211, 153, 0.24); color: transparent; border-radius: 3px; }
-    .highlight-backdrop mark.hl-active { background: rgba(251, 191, 36, 0.42); color: transparent; border-radius: 3px; }
+    .highlight-backdrop mark.hl-match { background: rgba(52, 211, 153, 0.25); color: transparent; border-radius: 3px; }
+    .highlight-backdrop mark.hl-active { background: rgba(251, 191, 36, 0.44); color: transparent; border-radius: 3px; }
+    .highlight-backdrop mark.hl-range-start { background: rgba(56, 189, 248, 0.42); color: transparent; border-radius: 3px; }
+    .highlight-backdrop mark.hl-range-end { background: rgba(251, 113, 133, 0.44); color: transparent; border-radius: 3px; }
+    .highlight-backdrop mark.hl-range-span { background: rgba(251, 113, 133, 0.22); color: transparent; }
 
     .code-editor { z-index: 2; background: var(--bg-deep); color: var(--text-main); caret-color: var(--mint-bright); resize: none; outline: none; }
     .editor-stage.hl-on .code-editor { background: transparent; }
+
+    /* Virtualized Large-File Editor (Instant open & 60fps scroll!) */
+    .virtual-editor-wrap {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: var(--bg-deep); overflow: hidden;
+    }
+    .virtual-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      height: 34px; padding: 0 10px; background: #11192a; border-bottom: 1px solid var(--border);
+      font-size: 11.5px; flex-shrink: 0;
+    }
+    .virtual-meta { color: var(--mint-bright); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .virtual-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .v-pill-btn {
+      height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-main); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .v-pill-btn.mint { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); color: var(--mint-bright); }
+
+    .virtual-scroller {
+      flex: 1; position: relative; overflow: auto; background: var(--bg-deep);
+      -webkit-overflow-scrolling: touch; contain: strict;
+    }
+    .virtual-spacer { position: relative; width: 100%; }
+    .virtual-rows {
+      position: absolute; left: 0; top: 0; min-width: 100%; width: max-content;
+      will-change: transform;
+    }
+    .v-row {
+      display: flex; align-items: stretch; height: var(--code-line-h); line-height: var(--code-line-h);
+      min-width: 100%; width: max-content; cursor: pointer;
+    }
+    .v-row:active { background: rgba(56, 189, 248, 0.1); }
+    .v-row.v-row-del { background: rgba(251, 113, 133, 0.22); }
+    .v-ln {
+      position: sticky; left: 0; z-index: 2; width: 52px; padding-right: 8px;
+      text-align: right; background: var(--bg-panel); border-right: 1px solid var(--border-soft);
+      color: #5b6982; font-family: var(--font-code); font-size: 11.5px; flex-shrink: 0;
+    }
+    .v-row.v-row-del .v-ln { background: #311722; color: var(--danger); }
+    .v-code {
+      padding: 0 18px 0 10px; font-family: var(--font-code); font-size: 13px;
+      color: var(--text-main); white-space: pre; flex: 1;
+    }
+    .v-code mark.hl-match { background: rgba(52, 211, 153, 0.26); color: #e2fff4; border-radius: 3px; }
+    .v-code mark.hl-active { background: rgba(251, 191, 36, 0.48); color: #fffbeb; border-radius: 3px; box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.9); }
+    .v-code mark.hl-range-start { background: rgba(56, 189, 248, 0.45); color: #f0f9ff; border-radius: 3px; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.9); }
+    .v-code mark.hl-range-end { background: rgba(251, 113, 133, 0.48); color: #fff1f2; border-radius: 3px; box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.95); }
+    .v-code mark.hl-range-span { background: rgba(251, 113, 133, 0.24); color: inherit; }
+    .v-trunc { color: var(--warn); font-size: 11px; opacity: 0.9; }
+
+    /* Chunk Editor Overlay (~80 lines max when user taps a line in Virtual Mode) */
+    .chunk-editor-wrap {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: var(--bg-deep);
+    }
+    .chunk-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      height: 36px; padding: 0 8px; background: #162235; border-bottom: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 11.5px; flex-shrink: 0;
+    }
+    .chunk-title { color: var(--sky); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chunk-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .chunk-body { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
+    .chunk-textarea {
+      flex: 1; width: 100%; height: 100%; margin: 0; padding: 12px 14px; border: none;
+      background: var(--bg-deep); color: var(--text-main); caret-color: var(--mint-bright);
+      font-family: var(--font-code); font-size: 13px; line-height: var(--code-line-h);
+      tab-size: 2; white-space: pre; overflow: auto; resize: none; outline: none;
+    }
+    .chunk-textarea.word-wrap { white-space: pre-wrap; word-wrap: break-word; overflow-x: hidden; }
 
     .image-preview-box {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -243,6 +359,7 @@
     }
     .image-preview-box img { max-width: 90%; max-height: 60vh; border-radius: 12px; border: 1px solid var(--border); background: #090c12; }
 
+    /* 8. Quick Symbol Bar (Default OFF) */
     .symbol-bar {
       display: flex; align-items: center; gap: 5px; padding: 6px 8px;
       background: var(--bg-panel); border-top: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
@@ -253,6 +370,7 @@
       background: var(--bg-elevated); color: var(--text-main); font-family: var(--font-code); font-size: 13px; cursor: pointer; flex-shrink: 0;
     }
 
+    /* 9. Context Menu, Privacy Modal, Preview Modal, Folder Sheet, Cozy Dialog, Toast */
     .context-menu-card {
       position: fixed; min-width: 186px; background: var(--bg-elevated); border: 1px solid var(--border);
       border-radius: 13px; padding: 5px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65); z-index: 210;
@@ -278,6 +396,7 @@
     }
     .privacy-modal-body { padding: 16px; overflow-y: auto; font-size: 13.5px; line-height: 1.65; color: var(--text-muted); }
     .privacy-modal-body h4 { color: var(--mint-bright); margin: 12px 0 4px; }
+    .privacy-modal-body h4:first-child { margin-top: 0; }
 
     .preview-modal { position: fixed; inset: 0; background: var(--bg-deep); display: flex; flex-direction: column; z-index: 180; }
     .preview-topbar {
@@ -299,7 +418,7 @@
     body.app-fullscreen .tool-strip-bar, body.app-fullscreen .symbol-bar, body.app-fullscreen .preview-topbar { display: none !important; }
     .exit-fs-pill {
       position: fixed; top: 10px; right: 10px; z-index: 300; padding: 7px 12px;
-      border-radius: 999px; border: 1px solid var(--border); background: rgba(20, 24, 36, 0.9); color: var(--text-main); font-size: 12px; cursor: pointer;
+      border-radius: 999px; border: 1px solid var(--border); background: rgba(20, 24, 36, 0.92); color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer;
     }
 
     .bottom-sheet { width: 100%; max-width: 480px; background: var(--bg-panel); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 12px 16px 20px; }
@@ -313,7 +432,7 @@
     .cozy-card { width: 100%; max-width: 360px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px; text-align: center; }
     .cozy-icon { font-size: 24px; margin-bottom: 8px; }
     .cozy-title { margin: 0 0 6px; font-size: 16px; }
-    .cozy-message { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+    .cozy-message { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
     .cozy-input { width: 100%; height: 38px; padding: 0 12px; margin-bottom: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-main); font-family: var(--font-code); font-size: 13px; outline: none; }
     .cozy-actions { display: flex; gap: 8px; }
     .cozy-btn { flex: 1; height: 36px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -326,11 +445,13 @@
       padding: 8px 14px; border-radius: 999px; background: rgba(20, 24, 36, 0.96);
       border: 1px solid rgba(16, 185, 129, 0.55); color: var(--mint-bright);
       font-size: 12.5px; font-weight: 600; pointer-events: none; z-index: 320; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
   </style>
 </head>
 <body>
   <div id="appContainer" class="app-container">
+    <!-- Top Brand Bar -->
     <header class="brandbar">
       <div class="brand-left">
         <svg class="brand-logo-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -348,6 +469,7 @@
       </div>
     </header>
 
+    <!-- Action Topbar: ONLY Hamburger on left, Save (active file) & Run on right -->
     <header class="topbar">
       <div class="topbar-left">
         <button id="menuBtn" class="icon-btn" title="Files &amp; Folders" aria-label="Toggle Files">☰</button>
@@ -358,8 +480,10 @@
       </div>
     </header>
 
+    <!-- Scrollable File Tabs -->
     <div id="fileTabsBar" class="file-tabs-bar" aria-label="Open files"></div>
 
+    <!-- Triple-Dot Menu -->
     <div id="waDropdown" class="wa-dropdown hidden" role="menu">
       <button id="menuCopyAllBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon">📋</span><span class="wa-item-label">Copy All Code</span></button>
       <button id="menuDeleteLinesBtn" class="wa-menu-item danger" role="menuitem"><span class="wa-item-icon">🔢</span><span class="wa-item-label">Delete Lines (From–To)</span></button>
@@ -376,26 +500,28 @@
     <input type="file" id="zipInput" accept=".zip,application/zip,application/x-zip-compressed,*/*" hidden />
     <input type="file" id="assetUploadInput" multiple hidden />
 
+    <!-- Delete Lines From–To Strip -->
     <div id="deleteLinesBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
-        <input type="number" id="lineFromInput" class="compact-search-input num-input" min="1" inputmode="numeric" placeholder="From Ln" />
+        <input type="number" id="lineFromInput" class="compact-search-input num-input" min="1" inputmode="numeric" placeholder="From" />
         <span class="match-counter">to</span>
-        <input type="number" id="lineToInput" class="compact-search-input num-input" min="1" inputmode="numeric" placeholder="To Ln" />
+        <input type="number" id="lineToInput" class="compact-search-input num-input" min="1" inputmode="numeric" placeholder="To" />
         <span id="lineRangeInfo" class="match-counter">0 lines</span>
         <button id="applyDeleteLinesBtn" class="strip-btn danger">Delete</button>
         <button id="closeDeleteLinesBtn" class="strip-btn" title="Close">✕</button>
       </div>
     </div>
 
+    <!-- Find & Replace Strip (Focus stays in input!) -->
     <div id="findBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
         <input type="text" id="findInput" class="compact-search-input" placeholder="Find word..." spellcheck="false" autocapitalize="off" autocomplete="off" />
         <span id="findCount" class="match-counter">0/0</span>
-        <button id="findPrevBtn" class="strip-btn">↑</button>
-        <button id="findNextBtn" class="strip-btn">↓</button>
-        <button id="replaceAllToggleBtn" class="strip-btn toggle-all">All</button>
+        <button id="findPrevBtn" class="strip-btn" title="Previous">↑</button>
+        <button id="findNextBtn" class="strip-btn" title="Next">↓</button>
+        <button id="replaceAllToggleBtn" class="strip-btn toggle-all" title="Toggle Replace All">All</button>
         <button id="toggleReplaceRowBtn" class="strip-btn accent">Replace</button>
-        <button id="closeFindBtn" class="strip-btn danger">✕</button>
+        <button id="closeFindBtn" class="strip-btn danger" title="Close">✕</button>
       </div>
       <div id="replaceRow" class="tool-strip-row hidden">
         <input type="text" id="replaceInput" class="compact-search-input" placeholder="Replace with..." spellcheck="false" autocapitalize="off" autocomplete="off" />
@@ -403,20 +529,26 @@
       </div>
     </div>
 
+    <!-- Visual Delete Text Range Strip -->
     <div id="rangeBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
         <input type="text" id="rangeStartInput" class="compact-search-input" placeholder="Start text..." spellcheck="false" autocapitalize="off" autocomplete="off" />
         <span id="rangeStartCount" class="match-counter">0/0</span>
+        <button id="rangeStartPrevBtn" class="strip-btn" title="Previous start">↑</button>
+        <button id="rangeStartNextBtn" class="strip-btn" title="Next start">↓</button>
         <button id="rangeNextStepBtn" class="strip-btn accent">Next</button>
-        <button id="closeRangeBtn" class="strip-btn danger">✕</button>
+        <button id="closeRangeBtn" class="strip-btn danger" title="Close">✕</button>
       </div>
       <div id="rangeEndRow" class="tool-strip-row hidden">
         <input type="text" id="rangeEndInput" class="compact-search-input" placeholder="End text..." spellcheck="false" autocapitalize="off" autocomplete="off" />
         <span id="rangeEndCount" class="match-counter">0/0</span>
+        <button id="rangeEndPrevBtn" class="strip-btn" title="Previous end">↑</button>
+        <button id="rangeEndNextBtn" class="strip-btn" title="Next end">↓</button>
         <button id="executeRangeDeleteBtn" class="strip-btn danger">Delete</button>
       </div>
     </div>
 
+    <!-- Main Workspace -->
     <div class="workspace">
       <aside id="sidebar" class="sidebar">
         <div class="sidebar-single-actions">
@@ -427,10 +559,10 @@
           <button id="resetBtn" class="exp-pill-btn danger">Reset</button>
         </div>
         <div id="workspaceSlotBar" class="workspace-slot-bar">
-          <button id="prevSlotBtn" class="slot-nav-btn hidden">‹</button>
+          <button id="prevSlotBtn" class="slot-nav-btn hidden" title="Previous Section">‹</button>
           <span id="workspaceSlotLabel" class="slot-label" title="Tap to rename section">Section 1 (1/1)</span>
           <span class="slot-hint">← Del · → New</span>
-          <button id="nextSlotBtn" class="slot-nav-btn">›</button>
+          <button id="nextSlotBtn" class="slot-nav-btn" title="Next/New Section">›</button>
         </div>
         <div id="multiSelectBar" class="multi-select-bar hidden">
           <span id="multiSelectCount" class="multi-select-count">0 selected</span>
@@ -441,13 +573,74 @@
         </div>
         <div id="fileTree" class="file-tree"></div>
       </aside>
+
       <div id="sidebarBackdrop" class="backdrop"></div>
+
+      <!-- Editor Wrapper (Switches seamlessly between Normal / Virtual Fast / Chunk Edit / Asset Preview) -->
       <main class="editor-wrapper">
-        <div id="lineNumbers" class="line-numbers">1</div>
-        <div id="editorStage" class="editor-stage">
-          <div id="highlightBackdrop" class="highlight-backdrop" aria-hidden="true"></div>
-          <textarea id="codeEditor" class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Write your code here..."></textarea>
+        <!-- 1. Normal Editor (<= 220 lines & <= 18 KB) -->
+        <div id="normalEditorWrap" class="normal-editor-wrap">
+          <div id="lineNumbers" class="line-numbers">1</div>
+          <div id="editorStage" class="editor-stage">
+            <div id="highlightBackdrop" class="highlight-backdrop" aria-hidden="true"></div>
+            <textarea
+              id="codeEditor"
+              class="code-editor"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+              placeholder="Write your code here..."
+            ></textarea>
+          </div>
         </div>
+
+        <!-- 2. True Virtualized Fast Editor (> 220 lines or > 18 KB — 0.01s open & 60fps scroll!) -->
+        <div id="virtualEditorWrap" class="virtual-editor-wrap hidden">
+          <div class="virtual-banner">
+            <span id="virtualMeta" class="virtual-meta">⚡ Fast View · Tap any line to edit</span>
+            <div class="virtual-actions">
+              <button id="virtualJumpBtn" type="button" class="v-pill-btn">Go Ln</button>
+              <button id="virtualEditChunkBtn" type="button" class="v-pill-btn mint">Edit</button>
+            </div>
+          </div>
+          <div id="virtualScroller" class="virtual-scroller">
+            <div id="virtualSpacer" class="virtual-spacer">
+              <div id="virtualRows" class="virtual-rows"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Chunk Editor (Small ~80-line native <textarea> for smooth typing inside large files) -->
+        <div id="chunkEditorWrap" class="chunk-editor-wrap hidden">
+          <div class="chunk-header">
+            <span id="chunkHeaderTitle" class="chunk-title">Editing Ln 1–80</span>
+            <div class="chunk-btns">
+              <button id="chunkPrevBtn" type="button" class="v-pill-btn" title="Previous chunk">▲</button>
+              <button id="chunkNextBtn" type="button" class="v-pill-btn" title="Next chunk">▼</button>
+              <button id="chunkDoneBtn" type="button" class="v-pill-btn mint">Done ✓</button>
+            </div>
+          </div>
+          <div class="chunk-body">
+            <div id="chunkLineNumbers" class="line-numbers">1</div>
+            <textarea
+              id="chunkTextarea"
+              class="chunk-textarea"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- 4. Binary / Image / Audio Preview -->
         <div id="assetPreviewBox" class="image-preview-box hidden">
           <img id="assetImage" class="hidden" src="" alt="Asset Preview" />
           <audio id="assetAudio" class="hidden" controls></audio>
@@ -456,6 +649,7 @@
       </main>
     </div>
 
+    <!-- Quick Symbol Bar (Default OFF) -->
     <div id="symbolBar" class="symbol-bar hidden">
       <button type="button" class="sym-key" data-insert="  ">Tab</button>
       <button type="button" class="sym-key" data-insert="<">&lt;</button>
@@ -472,9 +666,12 @@
       <button type="button" class="sym-key" data-insert=":">:</button>
       <button type="button" class="sym-key" data-insert="#">#</button>
       <button type="button" class="sym-key" data-insert=".">.</button>
+      <button type="button" class="sym-key" data-insert="[">[</button>
+      <button type="button" class="sym-key" data-insert="]">]</button>
     </div>
   </div>
 
+  <!-- Long-Press Context Menu in File Area -->
   <div id="fileAreaContextMenu" class="context-menu-card hidden" role="menu">
     <button id="ctxRenameSectionBtn" class="ctx-item" role="menuitem"><span>✏️</span><span>Rename Section</span></button>
     <button id="ctxSelectFilesBtn" class="ctx-item" role="menuitem"><span>☑️</span><span>Select Files</span></button>
@@ -482,27 +679,43 @@
     <button id="ctxCancelBtn" class="ctx-item" role="menuitem"><span>✕</span><span>Cancel</span></button>
   </div>
 
+  <!-- Large In-App Privacy Policy Popup -->
   <div id="privacyModalOverlay" class="privacy-overlay hidden" role="dialog" aria-modal="true">
     <div class="privacy-modal-card">
       <div class="privacy-modal-header">
         <strong>🛡️ PikaEdit Privacy Policy</strong>
-        <button id="closePrivacyTopBtn" class="sheet-close-btn">&times;</button>
+        <button id="closePrivacyTopBtn" class="sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="privacy-modal-body">
-        <h4>100% Local Storage</h4>
-        <p>PikaEdit stores all your HTML, CSS, JavaScript, images, and audio locally in your browser's IndexedDB. Nothing is uploaded to any server.</p>
+        <h4>1. 100% Local &amp; Offline-First Storage</h4>
+        <p>PikaEdit stores all your HTML, CSS, JavaScript, ZIP imports, images, and audio assets directly inside your browser's local IndexedDB storage on your own device. Nothing is uploaded to any external PikaEdit server.</p>
+        <h4>2. Zero Tracking &amp; No Account Required</h4>
+        <p>No sign-ups, logins, or personal details are required. PikaEdit does not collect analytics, keystrokes, or personal identifiers.</p>
+        <h4>3. Virtual File System (VFS) &amp; Live Runner</h4>
+        <p>When you tap Run or Open in Device Browser, PikaEdit compiles your project locally in memory using Data URLs and Blob URLs. External library JSZip is loaded from cdnjs only when importing or exporting ZIP archives.</p>
+        <h4>4. Complete Control</h4>
+        <p>Download single files via Save, export full sections via Export Project ZIP, or delete files, folders, and sections instantly anytime.</p>
       </div>
       <div class="privacy-modal-footer"><button id="closePrivacyBottomBtn" class="action-btn primary">Close</button></div>
     </div>
   </div>
 
+  <!-- Live Runner Preview Modal -->
   <div id="previewModal" class="preview-modal hidden">
     <div class="preview-topbar">
-      <div class="preview-left"><button id="closePreviewBtn" class="icon-btn">←</button><span id="previewTitle" class="preview-title">Live Output</span></div>
+      <div class="preview-left">
+        <button id="closePreviewBtn" class="icon-btn" title="Back to Editor">←</button>
+        <span id="previewTitle" class="preview-title">Live Output</span>
+      </div>
       <div class="preview-right">
         <button id="consoleToggleBtn" class="action-btn secondary">Console <span id="consoleBadge" class="badge">0</span></button>
-        <button id="reloadPreviewBtn" class="dots-btn">🔄</button>
+        <button id="previewMoreBtn" class="dots-btn" title="Preview options" aria-expanded="false">⋮</button>
       </div>
+    </div>
+    <div id="previewDropdown" class="wa-dropdown preview-dropdown hidden" role="menu">
+      <button id="openBrowserBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon">🌐</span><span class="wa-item-label">Open in Device Browser</span></button>
+      <button id="reloadPreviewBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon">🔄</span><span class="wa-item-label">Reload Output</span></button>
+      <button id="previewFullscreenBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon">⛶</span><span class="wa-item-label">Full Screen</span></button>
     </div>
     <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"></iframe>
     <div id="consolePanel" class="console-panel hidden">
@@ -513,23 +726,31 @@
 
   <button id="exitFullscreenBtn" class="exit-fs-pill hidden">Exit Full Screen</button>
 
+  <!-- Folder '+' Bottom Action Sheet -->
   <div id="folderSheetOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true">
     <div class="bottom-sheet">
-      <div class="sheet-header"><strong id="sheetFolderTitle">Folder</strong><button id="closeSheetBtn" class="sheet-close-btn">&times;</button></div>
+      <div class="sheet-header">
+        <strong id="sheetFolderTitle">Folder</strong>
+        <button id="closeSheetBtn" class="sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
       <div class="sheet-options">
-        <button id="sheetNewFileBtn" class="sheet-option"><span>📄</span><div class="sheet-opt-text"><strong>New File</strong><span class="sheet-opt-sub">Create inside folder</span></div></button>
-        <button id="sheetNewFolderBtn" class="sheet-option"><span>📁</span><div class="sheet-opt-text"><strong>New Subfolder</strong><span class="sheet-opt-sub">Create nested folder</span></div></button>
-        <button id="sheetUploadFilesBtn" class="sheet-option"><span>📎</span><div class="sheet-opt-text"><strong>Upload Files</strong><span class="sheet-opt-sub">Add images/audio/code</span></div></button>
+        <button id="sheetNewFileBtn" class="sheet-option"><span>📄</span><div class="sheet-opt-text"><strong>New File</strong><span class="sheet-opt-sub">Create HTML, CSS, or JS file inside</span></div></button>
+        <button id="sheetNewFolderBtn" class="sheet-option"><span>📁</span><div class="sheet-opt-text"><strong>New Subfolder</strong><span class="sheet-opt-sub">Create a nested folder</span></div></button>
+        <button id="sheetImportZipBtn" class="sheet-option"><span>📦</span><div class="sheet-opt-text"><strong>Import ZIP Here</strong><span class="sheet-opt-sub">Extract a .zip project into this folder</span></div></button>
+        <button id="sheetUploadFilesBtn" class="sheet-option"><span>📎</span><div class="sheet-opt-text"><strong>Upload Files</strong><span class="sheet-opt-sub">Add images, audio, or code files</span></div></button>
+        <button id="sheetExportZipBtn" class="sheet-option"><span>⬇️</span><div class="sheet-opt-text"><strong>Export Folder as ZIP</strong><span class="sheet-opt-sub">Download only this folder as .zip</span></div></button>
+        <button id="sheetRenameFolderBtn" class="sheet-option"><span>✏️</span><div class="sheet-opt-text"><strong>Rename Folder</strong><span class="sheet-opt-sub">Change folder name</span></div></button>
       </div>
     </div>
   </div>
 
+  <!-- Cozy Popup Modal -->
   <div id="cozyModalOverlay" class="cozy-overlay hidden" role="dialog" aria-modal="true">
     <div class="cozy-card">
       <div id="cozyIcon" class="cozy-icon">✨</div>
       <h3 id="cozyTitle" class="cozy-title">Notice</h3>
       <p id="cozyMessage" class="cozy-message"></p>
-      <input type="text" id="cozyInput" class="cozy-input hidden" spellcheck="false" autocomplete="off" />
+      <input type="text" id="cozyInput" class="cozy-input hidden" spellcheck="false" autocapitalize="off" autocomplete="off" />
       <div class="cozy-actions">
         <button id="cozyCancelBtn" class="cozy-btn cancel">Cancel</button>
         <button id="cozyConfirmBtn" class="cozy-btn confirm">OK</button>
@@ -541,7 +762,7 @@
 
   <script>
     const DEFAULT_FILES = {
-      "index.html": `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>PikaEdit Demo</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="card">\n    <h1>Hello Pika Boy! 🚀</h1>\n    <p>Instant large-file editing active.</p>\n    <button id="btn">Test Click</button>\n  </div>\n  <script src="script.js"><\/script>\n</body>\n</html>`,
+      "index.html": `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>PikaEdit Demo</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="card">\n    <h1>Hello Pika Boy! 🚀</h1>\n    <p>Fast virtual editor active for 4,000–50,000+ lines.</p>\n    <button id="btn">Test Click</button>\n  </div>\n  <script src="script.js"><\/script>\n</body>\n</html>`,
       "style.css": `body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0f131d; color:#f1f5f9; font-family:system-ui,sans-serif; }\n.card { background:#141824; border:1px solid #2a3349; padding:24px; border-radius:16px; text-align:center; }\nbutton { margin-top:12px; padding:10px 18px; border:none; border-radius:10px; background:#10b981; color:#042419; font-weight:700; cursor:pointer; }`,
       "script.js": `document.getElementById("btn").addEventListener("click", () => console.log("Clicked!"));`
     };
@@ -549,9 +770,15 @@
     const DB_NAME = "PikaEditWorkspaceDB";
     const DB_STORE = "workspace";
     const META_KEY_V3 = "meta_v3";
-    const LINE_H = 20;
-    let dbInstance = null;
 
+    const LINE_H = 20;
+    const VIRTUAL_LINE_THRESHOLD = 220;
+    const VIRTUAL_CHAR_THRESHOLD = 18000;
+    const CHUNK_SIZE = 80;
+    const MAX_DISPLAY_LINE_CHARS = 480;
+    const OVERSCAN_ROWS = 12;
+
+    let dbInstance = null;
     function openWorkspaceDB(timeoutMs = 1500) {
       return new Promise((resolve) => {
         if (!window.indexedDB) return resolve(null);
@@ -621,21 +848,125 @@
     let emptyFolders = [];
     let expandedFolders = new Set();
     let activeFile = "index.html";
+
     let activeBlobUrls = [];
+    let browserTabBlobUrls = [];
+    let currentPreviewHtmlFile = null;
     let logCount = 0;
+    let sheetTargetFolder = "";
+    let pendingUploadFolder = "";
     let isMultiSelectMode = false;
     let selectedPaths = new Set();
+    let openRequestId = 0;
     let pendingFileSave = null;
     let fileSaveTimer = null;
     let metaSaveTimer = null;
-    let openRequestId = 0;
-    let totalLineCount = 1;
+
+    // Editor Mode State: 'normal' | 'virtual' | 'chunk' | 'asset'
+    let editorMode = "normal";
+    let vLines = [""];
+    let lineStarts = [0];
+    let chunkStart = 0; // 0-based inclusive
+    let chunkEnd = 0;   // 0-based exclusive
+    let chunkDirty = false;
+    let vLastAnchorLine = 0;
+
+    // Active Tool Highlight Mode: null | 'find' | 'range' | 'deleteLines'
+    let activeToolMode = null;
+    let findMatches = []; // sorted array of char offsets
+    let findIdx = -1;
+    let findQueryLen = 0;
+    let repAll = false;
+
+    let rangeStartMatches = [];
+    let rangeStartIdx = -1;
+    let rangeEndMatches = [];
+    let rangeEndIdx = -1;
+
+    const $ = (id) => document.getElementById(id);
+    const normalEditorWrap = $("normalEditorWrap");
+    const editorStage = $("editorStage");
+    const highlightBackdrop = $("highlightBackdrop");
+    const lineNumbers = $("lineNumbers");
+    const codeEditor = $("codeEditor");
+
+    const virtualEditorWrap = $("virtualEditorWrap");
+    const virtualMeta = $("virtualMeta");
+    const virtualJumpBtn = $("virtualJumpBtn");
+    const virtualEditChunkBtn = $("virtualEditChunkBtn");
+    const virtualScroller = $("virtualScroller");
+    const virtualSpacer = $("virtualSpacer");
+    const virtualRows = $("virtualRows");
+
+    const chunkEditorWrap = $("chunkEditorWrap");
+    const chunkHeaderTitle = $("chunkHeaderTitle");
+    const chunkPrevBtn = $("chunkPrevBtn");
+    const chunkNextBtn = $("chunkNextBtn");
+    const chunkDoneBtn = $("chunkDoneBtn");
+    const chunkLineNumbers = $("chunkLineNumbers");
+    const chunkTextarea = $("chunkTextarea");
+
+    const assetPreviewBox = $("assetPreviewBox");
+    const assetImage = $("assetImage");
+    const assetAudio = $("assetAudio");
+    const assetInfo = $("assetInfo");
+
+    const sidebar = $("sidebar");
+    const sidebarBackdrop = $("sidebarBackdrop");
+    const fileTreeEl = $("fileTree");
+    const fileTabsBar = $("fileTabsBar");
+    const workspaceSlotLabel = $("workspaceSlotLabel");
+    const prevSlotBtn = $("prevSlotBtn");
+    const nextSlotBtn = $("nextSlotBtn");
+    const waDropdown = $("waDropdown");
+    const moreMenuBtn = $("moreMenuBtn");
+    const previewDropdown = $("previewDropdown");
+    const previewMoreBtn = $("previewMoreBtn");
+    const symbolBar = $("symbolBar");
+    const toastPill = $("toastPill");
+
+    let toastTimer = null;
+    function showToast(msg, ms = 1900) {
+      toastPill.textContent = msg;
+      toastPill.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastPill.classList.add("hidden"), ms);
+    }
+
+    function clearSel() { try { window.getSelection()?.removeAllRanges(); } catch (e) {} }
+    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    function normalizeNewlines(str) {
+      return str && str.indexOf("\r") !== -1 ? str.replace(/\r\n?/g, "\n") : (str || "");
+    }
+
+    function countLinesFast(s) {
+      let c = 1, i = -1;
+      while ((i = s.indexOf("\n", i + 1)) !== -1) c++;
+      return c;
+    }
+
+    function countLinesUpTo(s, limit) {
+      let c = 1, i = -1;
+      while (c < limit && (i = s.indexOf("\n", i + 1)) !== -1) c++;
+      return c;
+    }
+
+    function shouldUseVirtual(str) {
+      if (!str) return false;
+      if (str.length >= VIRTUAL_CHAR_THRESHOLD) return true;
+      return countLinesUpTo(str, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD;
+    }
 
     function getActiveSlot() {
       if (!workspaces[currentSlotIndex]) workspaces[currentSlotIndex] = createSlotMeta(`Section ${currentSlotIndex + 1}`);
       return workspaces[currentSlotIndex];
     }
-    function getActiveFileList() { const s = getActiveSlot(); if (!Array.isArray(s.fileList)) s.fileList = []; return s.fileList; }
+    function getActiveFileList() {
+      const s = getActiveSlot();
+      if (!Array.isArray(s.fileList)) s.fileList = [];
+      return s.fileList;
+    }
     function addPathToSlot(slot, p) { if (!slot.fileList.includes(p)) slot.fileList.push(p); }
     function removePathFromSlot(slot, p) { const i = slot.fileList.indexOf(p); if (i !== -1) slot.fileList.splice(i, 1); }
 
@@ -646,7 +977,7 @@
       s.activeFile = activeFile;
       idbSet(META_KEY_V3, { currentSlotIndex, slots: workspaces });
     }
-    function scheduleMetaSave() { clearTimeout(metaSaveTimer); metaSaveTimer = setTimeout(persistMeta, 300); }
+    function scheduleMetaSave() { clearTimeout(metaSaveTimer); metaSaveTimer = setTimeout(persistMeta, 250); }
     function scheduleFileSave(slotId, path, content) {
       pendingFileSave = { slotId, path, content };
       clearTimeout(fileSaveTimer);
@@ -655,7 +986,14 @@
         const job = pendingFileSave;
         pendingFileSave = null;
         idbSet(getFileKey(job.slotId, job.path), job.content);
-      }, 700);
+      }, 650);
+    }
+    function flushPendingFileSave() {
+      if (!pendingFileSave) return;
+      clearTimeout(fileSaveTimer);
+      const job = pendingFileSave;
+      pendingFileSave = null;
+      idbSet(getFileKey(job.slotId, job.path), job.content);
     }
 
     async function ensureFileLoaded(path) {
@@ -665,49 +1003,1404 @@
       return files[path];
     }
 
-    const $ = (id) => document.getElementById(id);
-    const codeEditor = $("codeEditor"), highlightBackdrop = $("highlightBackdrop"), editorStage = $("editorStage"), lineNumbers = $("lineNumbers");
-    const fileTreeEl = $("fileTree"), fileTabsBar = $("fileTabsBar"), workspaceSlotLabel = $("workspaceSlotLabel");
-    const prevSlotBtn = $("prevSlotBtn"), nextSlotBtn = $("nextSlotBtn"), sidebar = $("sidebar"), sidebarBackdrop = $("sidebarBackdrop");
-    const waDropdown = $("waDropdown"), moreMenuBtn = $("moreMenuBtn"), symbolBar = $("symbolBar"), toastPill = $("toastPill");
-
-    let toastTimer = null;
-    function showToast(msg) {
-      toastPill.textContent = msg; toastPill.classList.remove("hidden");
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastPill.classList.add("hidden"), 1800);
-    }
-    function clearSel() { try { window.getSelection()?.removeAllRanges(); } catch (e) {} }
-    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    function countLinesFast(s) {
-      let c = 1, idx = -1;
-      while ((idx = s.indexOf("\n", idx + 1)) !== -1) c++;
-      return c;
+    // Undo / Redo Stacks (lightweight cap for huge files)
+    const undoStack = {};
+    const redoStack = {};
+    let normalSnapTimer = null;
+    function undoKey(p) { return `${getActiveSlot().id}::${p}`; }
+    function pushUndo(filePath, val) {
+      const k = undoKey(filePath);
+      if (!undoStack[k]) undoStack[k] = [];
+      const st = undoStack[k];
+      if (st.length && st[st.length - 1] === val) return;
+      st.push(val);
+      const cap = val.length > 120000 ? 10 : 35;
+      if (st.length > cap) st.shift();
+      redoStack[k] = [];
     }
 
-    function renderVisibleLineNumbers() {
-      const scrollTop = codeEditor.scrollTop || 0;
-      const viewH = codeEditor.clientHeight || 600;
-      const firstLine = Math.max(1, Math.floor(scrollTop / LINE_H) + 1);
-      const lastLine = Math.min(totalLineCount, firstLine + Math.ceil(viewH / LINE_H) + 3);
-      const offsetY = -(scrollTop % LINE_H);
+    // Line-offset index for O(log N) Find & Range navigation
+    function rebuildLineStarts() {
+      lineStarts = new Array(vLines.length);
+      let off = 0;
+      for (let i = 0; i < vLines.length; i++) {
+        lineStarts[i] = off;
+        off += vLines[i].length + 1;
+      }
+    }
 
+    function offsetToLineCol(offset) {
+      let lo = 0, hi = lineStarts.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (lineStarts[mid] <= offset) lo = mid;
+        else hi = mid - 1;
+      }
+      return { line: lo, col: offset - lineStarts[lo] };
+    }
+
+    function firstMatchIndexAtOrAfter(arr, minOffset, itemLen) {
+      let lo = 0, hi = arr.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (arr[mid] + itemLen <= minOffset) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    }
+
+    function showOnlyEditorView(mode) {
+      editorMode = mode;
+      normalEditorWrap.classList.toggle("hidden", mode !== "normal");
+      virtualEditorWrap.classList.toggle("hidden", mode !== "virtual");
+      chunkEditorWrap.classList.toggle("hidden", mode !== "chunk");
+      assetPreviewBox.classList.toggle("hidden", mode !== "asset");
+    }
+
+    // Build / Load document text into optimal editor mode
+    function setDocText(rawText, { scrollToLine = 0, forceVirtual = false, resetScroll = false } = {}) {
+      const text = normalizeNewlines(rawText);
+      files[activeFile] = text;
+
+      if (forceVirtual || shouldUseVirtual(text)) {
+        vLines = text.split("\n");
+        rebuildLineStarts();
+        virtualMeta.textContent = `⚡ Fast View · ${vLines.length} lines · Tap to edit`;
+        virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
+        showOnlyEditorView("virtual");
+        if (scrollToLine > 0 || resetScroll) {
+          virtualScroller.scrollTop = Math.max(0, scrollToLine * LINE_H);
+          virtualScroller.scrollLeft = 0;
+        }
+        renderVirtualRows();
+      } else {
+        showOnlyEditorView("normal");
+        const isWrapped = codeEditor.classList.contains("word-wrap");
+        lineNumbers.classList.toggle("hidden", isWrapped);
+        if (codeEditor.value !== text) codeEditor.value = text;
+        if (resetScroll) codeEditor.scrollTop = 0;
+        updateNormalLineNumbers(true);
+        refreshNormalHighlights();
+      }
+    }
+
+    function getCurrentDocText() {
+      if (editorMode === "chunk") {
+        commitChunkInternal(false);
+        return vLines.join("\n");
+      }
+      if (editorMode === "virtual") {
+        return vLines.join("\n");
+      }
+      return files[activeFile] !== undefined ? files[activeFile] : codeEditor.value;
+    }
+
+    // =========================================================================
+    // NORMAL (<220 lines) LINE NUMBERS & HIGHLIGHT BACKDROP
+    // =========================================================================
+    let normalTotalLines = 1;
+    function updateNormalLineNumbers(force = false) {
+      if (editorMode !== "normal") return;
+      const next = countLinesFast(codeEditor.value || "");
+      if (!force && next === normalTotalLines) return;
+      normalTotalLines = next;
+      renderNormalVisibleLines();
+    }
+    function renderNormalVisibleLines() {
+      const st = codeEditor.scrollTop || 0;
+      const h = codeEditor.clientHeight || 600;
+      const first = Math.max(1, Math.floor(st / LINE_H) + 1);
+      const last = Math.min(normalTotalLines, first + Math.ceil(h / LINE_H) + 3);
+      const offY = -(st % LINE_H);
       let out = "";
-      for (let i = firstLine; i <= lastLine; i++) out += i + "\n";
+      for (let i = first; i <= last; i++) out += i + "\n";
       lineNumbers.textContent = out;
-      lineNumbers.style.paddingTop = `${12 + offsetY}px`;
+      lineNumbers.style.paddingTop = `${12 + offY}px`;
     }
 
-    function updateLineNumbers(force = false) {
-      const nextCount = countLinesFast(codeEditor.value || "");
-      if (!force && nextCount === totalLineCount) return;
-      totalLineCount = nextCount;
-      renderVisibleLineNumbers();
+    function refreshNormalHighlights() {
+      if (editorMode !== "normal" || !activeToolMode) {
+        editorStage.classList.remove("hl-on");
+        if (highlightBackdrop.innerHTML !== "") highlightBackdrop.innerHTML = "";
+        return;
+      }
+      const text = codeEditor.value || "";
+      const segs = [];
+
+      if (activeToolMode === "find" && findQueryLen > 0 && findMatches.length > 0 && findMatches.length <= 250) {
+        for (let i = 0; i < findMatches.length; i++) {
+          segs.push({ s: findMatches[i], e: findMatches[i] + findQueryLen, c: i === findIdx ? "hl-active" : "hl-match" });
+        }
+      } else if (activeToolMode === "range") {
+        const sQ = $("rangeStartInput").value;
+        const eQ = $("rangeEndInput").value;
+        for (let i = 0; i < Math.min(rangeStartMatches.length, 150); i++) {
+          segs.push({ s: rangeStartMatches[i], e: rangeStartMatches[i] + sQ.length, c: i === rangeStartIdx ? "hl-range-start" : "hl-match" });
+        }
+        for (let i = 0; i < Math.min(rangeEndMatches.length, 150); i++) {
+          segs.push({ s: rangeEndMatches[i], e: rangeEndMatches[i] + eQ.length, c: i === rangeEndIdx ? "hl-range-end" : "hl-match" });
+        }
+        if (rangeStartIdx >= 0 && rangeEndIdx >= 0 && sQ && eQ) {
+          const spS = rangeStartMatches[rangeStartIdx] + sQ.length;
+          const spE = rangeEndMatches[rangeEndIdx];
+          if (spE > spS) segs.push({ s: spS, e: spE, c: "hl-range-span" });
+        }
+      } else if (activeToolMode === "deleteLines") {
+        const fromLn = parseInt($("lineFromInput").value, 10);
+        const toLn = parseInt($("lineToInput").value || fromLn, 10);
+        const linesArr = text.split("\n");
+        if (fromLn >= 1 && toLn >= fromLn && fromLn <= linesArr.length) {
+          const clTo = Math.min(toLn, linesArr.length);
+          let pos = 0;
+          for (let i = 0; i < fromLn - 1; i++) pos += linesArr[i].length + 1;
+          let endPos = pos;
+          for (let i = fromLn - 1; i < clTo; i++) endPos += linesArr[i].length + (i < linesArr.length - 1 ? 1 : 0);
+          segs.push({ s: pos, e: endPos, c: "hl-range-end" });
+        }
+      }
+
+      if (segs.length === 0) {
+        editorStage.classList.remove("hl-on");
+        if (highlightBackdrop.innerHTML !== "") highlightBackdrop.innerHTML = "";
+        return;
+      }
+
+      segs.sort((a, b) => a.s - b.s || (b.c === "hl-active" ? 1 : 0) - (a.c === "hl-active" ? 1 : 0));
+      let html = "", cur = 0;
+      for (const r of segs) {
+        if (r.s < cur) continue;
+        html += escapeHtml(text.slice(cur, r.s)) + `<mark class="${r.c}">${escapeHtml(text.slice(r.s, r.e))}</mark>`;
+        cur = r.e;
+      }
+      html += escapeHtml(text.slice(cur)) + "\n";
+      highlightBackdrop.innerHTML = html;
+      editorStage.classList.add("hl-on");
+      highlightBackdrop.scrollTop = codeEditor.scrollTop;
+      highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
     }
 
+    // =========================================================================
+    // TRUE VIRTUALIZED RENDERER (60fps for 4,000–50,000+ lines!)
+    // =========================================================================
+    let vRaf = null;
+    function scheduleVirtualRender() {
+      if (vRaf) return;
+      vRaf = requestAnimationFrame(() => {
+        vRaf = null;
+        renderVirtualRows();
+      });
+    }
+
+    function renderLineWithHighlights(rawLine, lineIdx, lineGlobalStart) {
+      const len = rawLine.length;
+      const lineGlobalEnd = lineGlobalStart + len;
+      const segs = [];
+
+      if (activeToolMode === "find" && findQueryLen > 0 && findMatches.length > 0) {
+        let i = firstMatchIndexAtOrAfter(findMatches, lineGlobalStart, findQueryLen);
+        while (i < findMatches.length && findMatches[i] < lineGlobalEnd) {
+          const ms = findMatches[i];
+          const me = ms + findQueryLen;
+          segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, me - lineGlobalStart), c: i === findIdx ? "hl-active" : "hl-match", pri: i === findIdx ? 3 : 1 });
+          i++;
+        }
+      } else if (activeToolMode === "range") {
+        const sQ = $("rangeStartInput").value;
+        const eQ = $("rangeEndInput").value;
+        if (sQ && rangeStartMatches.length > 0) {
+          let i = firstMatchIndexAtOrAfter(rangeStartMatches, lineGlobalStart, sQ.length);
+          while (i < rangeStartMatches.length && rangeStartMatches[i] < lineGlobalEnd) {
+            const ms = rangeStartMatches[i];
+            segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, ms + sQ.length - lineGlobalStart), c: i === rangeStartIdx ? "hl-range-start" : "hl-match", pri: i === rangeStartIdx ? 3 : 1 });
+            i++;
+          }
+        }
+        if (eQ && rangeEndMatches.length > 0) {
+          let i = firstMatchIndexAtOrAfter(rangeEndMatches, lineGlobalStart, eQ.length);
+          while (i < rangeEndMatches.length && rangeEndMatches[i] < lineGlobalEnd) {
+            const ms = rangeEndMatches[i];
+            segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, ms + eQ.length - lineGlobalStart), c: i === rangeEndIdx ? "hl-range-end" : "hl-match", pri: i === rangeEndIdx ? 3 : 1 });
+            i++;
+          }
+        }
+        if (rangeStartIdx >= 0 && rangeEndIdx >= 0 && sQ && eQ) {
+          const spS = rangeStartMatches[rangeStartIdx] + sQ.length;
+          const spE = rangeEndMatches[rangeEndIdx];
+          if (spE > spS && spS < lineGlobalEnd && spE > lineGlobalStart) {
+            segs.push({ s: Math.max(0, spS - lineGlobalStart), e: Math.min(len, spE - lineGlobalStart), c: "hl-range-span", pri: 0 });
+          }
+        }
+      }
+
+      // Smart window slice for very long minified lines so Chromium NEVER stalls
+      let sliceStart = 0;
+      let sliceEnd = len;
+      let truncPrefix = false;
+      let truncSuffix = false;
+
+      if (len > MAX_DISPLAY_LINE_CHARS) {
+        const focusSeg = segs.find((x) => x.pri >= 3) || segs[0];
+        if (focusSeg && focusSeg.s > 300) {
+          sliceStart = Math.max(0, focusSeg.s - 120);
+          sliceEnd = Math.min(len, sliceStart + 420);
+          truncPrefix = sliceStart > 0;
+          truncSuffix = sliceEnd < len;
+        } else {
+          sliceEnd = 420;
+          truncSuffix = true;
+        }
+      }
+
+      const clippedSegs = segs
+        .filter((x) => x.e > sliceStart && x.s < sliceEnd)
+        .map((x) => ({ s: Math.max(sliceStart, x.s) - sliceStart, e: Math.min(sliceEnd, x.e) - sliceStart, c: x.c, pri: x.pri }))
+        .sort((a, b) => a.s - b.s || b.pri - a.pri);
+
+      const visibleSlice = rawLine.slice(sliceStart, sliceEnd);
+      let out = truncPrefix ? `<span class="v-trunc">… </span>` : "";
+
+      if (clippedSegs.length === 0) {
+        out += escapeHtml(visibleSlice);
+      } else {
+        let cur = 0;
+        for (const r of clippedSegs) {
+          if (r.s < cur) continue;
+          out += escapeHtml(visibleSlice.slice(cur, r.s)) + `<mark class="${r.c}">${escapeHtml(visibleSlice.slice(r.s, r.e))}</mark>`;
+          cur = r.e;
+        }
+        out += escapeHtml(visibleSlice.slice(cur));
+      }
+
+      if (truncSuffix) {
+        out += `<span class="v-trunc"> … (+${len - sliceEnd} chars)</span>`;
+      }
+      return out;
+    }
+
+    function renderVirtualRows() {
+      if (editorMode !== "virtual") return;
+      const total = vLines.length;
+      const st = virtualScroller.scrollTop || 0;
+      const vh = virtualScroller.clientHeight || 600;
+      const firstVis = Math.max(0, Math.floor(st / LINE_H) - OVERSCAN_ROWS);
+      const lastVis = Math.min(total - 1, Math.ceil((st + vh) / LINE_H) + OVERSCAN_ROWS);
+
+      vLastAnchorLine = Math.max(0, Math.floor(st / LINE_H));
+
+      let delFrom = -1, delTo = -1;
+      if (activeToolMode === "deleteLines") {
+        const f = parseInt($("lineFromInput").value, 10);
+        const t = parseInt($("lineToInput").value || f, 10);
+        if (f >= 1 && t >= f && f <= total) { delFrom = f - 1; delTo = Math.min(t - 1, total - 1); }
+      }
+
+      virtualRows.style.transform = `translateY(${firstVis * LINE_H}px)`;
+      let html = "";
+      for (let i = firstVis; i <= lastVis; i++) {
+        const isDel = delFrom !== -1 && i >= delFrom && i <= delTo;
+        html += `<div class="v-row${isDel ? " v-row-del" : ""}" data-ln="${i}"><span class="v-ln">${i + 1}</span><span class="v-code">${renderLineWithHighlights(vLines[i], i, lineStarts[i])}</span></div>`;
+      }
+      virtualRows.innerHTML = html;
+    }
+
+    virtualScroller.addEventListener("scroll", scheduleVirtualRender, { passive: true });
+    window.addEventListener("resize", () => {
+      if (editorMode === "virtual") scheduleVirtualRender();
+      else if (editorMode === "normal") renderNormalVisibleLines();
+      else if (editorMode === "chunk") renderChunkLineNumbers();
+    }, { passive: true });
+
+    // Tap any line in Virtual Mode -> opens fast small Chunk Editor centered on that line!
+    virtualRows.addEventListener("click", (e) => {
+      const row = e.target.closest(".v-row");
+      if (!row) return;
+      const ln = parseInt(row.getAttribute("data-ln"), 10);
+      if (Number.isFinite(ln)) openChunkEditorAtLine(ln);
+    });
+
+    virtualEditChunkBtn.addEventListener("click", () => {
+      openChunkEditorAtLine(vLastAnchorLine + 5);
+    });
+
+    virtualJumpBtn.addEventListener("click", async () => {
+      const raw = await showCozyPopup({
+        title: "Go to Line",
+        message: `Enter line number (1 to ${vLines.length}):`,
+        icon: "🎯",
+        mode: "prompt",
+        defaultValue: String(vLastAnchorLine + 1),
+        confirmText: "Jump"
+      });
+      const target = parseInt(raw, 10);
+      if (!target || target < 1 || target > vLines.length) return;
+      virtualScroller.scrollTop = Math.max(0, (target - 1) * LINE_H - (virtualScroller.clientHeight || 400) * 0.35);
+      renderVirtualRows();
+    });
+
+    // =========================================================================
+    // CHUNK EDITOR (~80 lines max in native <textarea> for smooth mobile typing)
+    // =========================================================================
+    function openChunkEditorAtLine(lineIdx) {
+      if (vLines.length === 0) vLines = [""];
+      const clamped = Math.max(0, Math.min(lineIdx, vLines.length - 1));
+
+      if (vLines[clamped].length > 3500) {
+        chunkStart = clamped;
+        chunkEnd = clamped + 1;
+      } else {
+        chunkStart = Math.max(0, clamped - 25);
+        chunkEnd = Math.min(vLines.length, chunkStart + CHUNK_SIZE);
+        let bytes = 0;
+        let actualEnd = chunkStart;
+        for (let i = chunkStart; i < chunkEnd; i++) {
+          if (actualEnd > clamped && bytes + vLines[i].length > 10000) break;
+          bytes += vLines[i].length + 1;
+          actualEnd = i + 1;
+        }
+        chunkEnd = Math.max(clamped + 1, actualEnd);
+      }
+
+      chunkDirty = false;
+      const chunkText = vLines.slice(chunkStart, chunkEnd).join("\n");
+      chunkTextarea.classList.toggle("word-wrap", codeEditor.classList.contains("word-wrap"));
+      chunkLineNumbers.classList.toggle("hidden", codeEditor.classList.contains("word-wrap"));
+      chunkTextarea.value = chunkText;
+      chunkHeaderTitle.textContent = `Editing Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
+      showOnlyEditorView("chunk");
+      renderChunkLineNumbers();
+
+      let caretPos = 0;
+      for (let i = chunkStart; i < clamped; i++) caretPos += vLines[i].length + 1;
+      setTimeout(() => {
+        chunkTextarea.focus();
+        chunkTextarea.setSelectionRange(caretPos, caretPos);
+        const relLn = clamped - chunkStart;
+        chunkTextarea.scrollTop = Math.max(0, relLn * LINE_H - (chunkTextarea.clientHeight || 300) * 0.35);
+        renderChunkLineNumbers();
+      }, 20);
+    }
+
+    function renderChunkLineNumbers() {
+      const linesInChunk = countLinesFast(chunkTextarea.value || "");
+      const st = chunkTextarea.scrollTop || 0;
+      const vh = chunkTextarea.clientHeight || 500;
+      const relFirst = Math.max(0, Math.floor(st / LINE_H));
+      const relLast = Math.min(linesInChunk - 1, relFirst + Math.ceil(vh / LINE_H) + 3);
+      const offY = -(st % LINE_H);
+      let out = "";
+      for (let i = relFirst; i <= relLast; i++) out += (chunkStart + i + 1) + "\n";
+      chunkLineNumbers.textContent = out;
+      chunkLineNumbers.style.paddingTop = `${12 + offY}px`;
+    }
+
+    function commitChunkInternal(closeView = false) {
+      if (editorMode !== "chunk") return;
+      if (chunkDirty) {
+        const beforeFull = vLines.join("\n");
+        const editedLines = normalizeNewlines(chunkTextarea.value).split("\n");
+        vLines.splice(chunkStart, chunkEnd - chunkStart, ...editedLines);
+        chunkEnd = chunkStart + editedLines.length;
+        chunkDirty = false;
+        const full = vLines.join("\n");
+        files[activeFile] = full;
+        rebuildLineStarts();
+        pushUndo(activeFile, beforeFull);
+        pushUndo(activeFile, full);
+        scheduleFileSave(getActiveSlot().id, activeFile, full);
+        virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
+        virtualMeta.textContent = `⚡ Fast View · ${vLines.length} lines · Tap to edit`;
+        chunkHeaderTitle.textContent = `Editing Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
+      }
+      if (closeView) {
+        chunkTextarea.blur();
+        const anchor = chunkStart;
+        showOnlyEditorView("virtual");
+        virtualScroller.scrollTop = Math.max(0, anchor * LINE_H - 40);
+        renderVirtualRows();
+      }
+    }
+
+    let chunkSyncTimer = null;
+    chunkTextarea.addEventListener("input", () => {
+      const val = chunkTextarea.value;
+      if (val.length > 22000) {
+        const st = chunkTextarea.selectionStart || 0;
+        const relLn = countLinesFast(val.slice(0, st)) - 1;
+        chunkTextarea.blur();
+        const edited = normalizeNewlines(val).split("\n");
+        vLines.splice(chunkStart, chunkEnd - chunkStart, ...edited);
+        const full = vLines.join("\n");
+        files[activeFile] = full;
+        rebuildLineStarts();
+        scheduleFileSave(getActiveSlot().id, activeFile, full);
+        chunkDirty = false;
+        virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
+        virtualMeta.textContent = `⚡ Fast View · ${vLines.length} lines · Tap to edit`;
+        showOnlyEditorView("virtual");
+        virtualScroller.scrollTop = Math.max(0, (chunkStart + relLn) * LINE_H - 40);
+        renderVirtualRows();
+        showToast(`Fast loaded ${vLines.length} lines ⚡`);
+        return;
+      }
+      chunkDirty = true;
+      clearTimeout(chunkSyncTimer);
+      chunkSyncTimer = setTimeout(() => { renderChunkLineNumbers(); commitChunkInternal(false); }, 350);
+    });
+
+    chunkTextarea.addEventListener("paste", (e) => {
+      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (!pasted || pasted.length < 4000) return;
+      e.preventDefault();
+      const s = chunkTextarea.selectionStart || 0;
+      const en = chunkTextarea.selectionEnd || 0;
+      const cur = chunkTextarea.value;
+      const merged = cur.slice(0, s) + normalizeNewlines(pasted) + cur.slice(en);
+      chunkTextarea.blur();
+      const edited = merged.split("\n");
+      const before = vLines.join("\n");
+      vLines.splice(chunkStart, chunkEnd - chunkStart, ...edited);
+      const full = vLines.join("\n");
+      files[activeFile] = full;
+      rebuildLineStarts();
+      pushUndo(activeFile, before);
+      pushUndo(activeFile, full);
+      scheduleFileSave(getActiveSlot().id, activeFile, full);
+      chunkDirty = false;
+      virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
+      virtualMeta.textContent = `⚡ Fast View · ${vLines.length} lines · Tap to edit`;
+      showOnlyEditorView("virtual");
+      renderVirtualRows();
+      showToast(`Pasted instantly (${vLines.length} lines) ⚡`);
+    });
+
+    chunkTextarea.addEventListener("scroll", () => renderChunkLineNumbers(), { passive: true });
+    chunkDoneBtn.addEventListener("click", () => commitChunkInternal(true));
+    chunkPrevBtn.addEventListener("click", () => {
+      commitChunkInternal(false);
+      if (chunkStart <= 0) return showToast("Already at line 1");
+      openChunkEditorAtLine(Math.max(0, chunkStart - Math.floor(CHUNK_SIZE * 0.5)));
+    });
+    chunkNextBtn.addEventListener("click", () => {
+      commitChunkInternal(false);
+      if (chunkEnd >= vLines.length) return showToast("Already at last line");
+      openChunkEditorAtLine(Math.min(vLines.length - 1, chunkEnd + Math.floor(CHUNK_SIZE * 0.3)));
+    });
+
+    // =========================================================================
+    // FAST LARGE-PASTE INTERCEPT (Keyboard Paste -> Instant Virtual Fast View!)
+    // =========================================================================
+    function interceptLargeInsert(rawText, start, end, ev) {
+      if (!rawText) return false;
+      const cur = codeEditor.value || "";
+      const projectedLen = cur.length - (end - start) + rawText.length;
+      const isLarge =
+        rawText.length >= 2000 ||
+        projectedLen >= VIRTUAL_CHAR_THRESHOLD ||
+        countLinesUpTo(rawText, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD ||
+        countLinesUpTo(cur, VIRTUAL_LINE_THRESHOLD + 1) + countLinesUpTo(rawText, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD;
+      if (!isLarge) return false;
+
+      ev.preventDefault();
+      const next = normalizeNewlines(cur.slice(0, start) + rawText + cur.slice(end));
+      codeEditor.blur();
+      pushUndo(activeFile, cur);
+      setDocText(next, { forceVirtual: true, resetScroll: cur.length === 0 });
+      pushUndo(activeFile, next);
+      scheduleFileSave(getActiveSlot().id, activeFile, next);
+      showToast(`Instant loaded ${vLines.length} lines ⚡`);
+      return true;
+    }
+
+    codeEditor.addEventListener("beforeinput", (e) => {
+      if (e.inputType === "insertFromPaste" || e.inputType === "insertText" || e.inputType === "insertReplacementText") {
+        const txt = e.data || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
+        if (txt && txt.length >= 1500) {
+          interceptLargeInsert(txt, codeEditor.selectionStart || 0, codeEditor.selectionEnd || 0, e);
+        }
+      }
+    });
+
+    codeEditor.addEventListener("paste", (e) => {
+      const txt = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (txt) {
+        interceptLargeInsert(txt, codeEditor.selectionStart || 0, codeEditor.selectionEnd || 0, e);
+      }
+    });
+
+    let normalLineTimer = null;
+    codeEditor.addEventListener("input", () => {
+      const val = codeEditor.value;
+
+      // Safety net if Samsung Keyboard bypassed paste/beforeinput via commitText()
+      if (shouldUseVirtual(val)) {
+        const before = files[activeFile] || "";
+        codeEditor.blur();
+        codeEditor.value = "";
+        pushUndo(activeFile, before);
+        setDocText(val, { forceVirtual: true, resetScroll: true });
+        pushUndo(activeFile, files[activeFile]);
+        scheduleFileSave(getActiveSlot().id, activeFile, files[activeFile]);
+        showToast(`Fast Mode active (${vLines.length} lines) ⚡`);
+        return;
+      }
+
+      files[activeFile] = val;
+      scheduleFileSave(getActiveSlot().id, activeFile, val);
+      clearTimeout(normalLineTimer);
+      normalLineTimer = setTimeout(() => {
+        updateNormalLineNumbers();
+        if (activeToolMode === "find") runFind(false);
+        else if (activeToolMode === "range") runRangeStartSearch(false);
+        else if (activeToolMode === "deleteLines") refreshNormalHighlights();
+      }, 120);
+
+      clearTimeout(normalSnapTimer);
+      normalSnapTimer = setTimeout(() => pushUndo(activeFile, val), 600);
+    });
+
+    let normalScrollRaf = null;
+    codeEditor.addEventListener("scroll", () => {
+      if (normalScrollRaf) return;
+      normalScrollRaf = requestAnimationFrame(() => {
+        normalScrollRaf = null;
+        renderNormalVisibleLines();
+        if (editorStage.classList.contains("hl-on")) {
+          highlightBackdrop.scrollTop = codeEditor.scrollTop;
+          highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
+        }
+      });
+    }, { passive: true });
+
+    codeEditor.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        insertTextIntoActiveEditor("  ");
+      }
+    });
+
+    chunkTextarea.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        insertTextIntoActiveEditor("  ");
+      }
+    });
+
+    function insertTextIntoActiveEditor(text) {
+      const target = editorMode === "chunk" ? chunkTextarea : (editorMode === "normal" ? codeEditor : null);
+      if (!target) return;
+      const s = target.selectionStart || 0;
+      const en = target.selectionEnd || 0;
+      target.value = target.value.slice(0, s) + text + target.value.slice(en);
+      target.selectionStart = target.selectionEnd = s + text.length;
+      target.focus();
+      if (editorMode === "chunk") {
+        chunkDirty = true;
+        renderChunkLineNumbers();
+      } else {
+        files[activeFile] = target.value;
+        scheduleFileSave(getActiveSlot().id, activeFile, target.value);
+        updateNormalLineNumbers();
+      }
+    }
+
+    // =========================================================================
+    // UNDO / REDO
+    // =========================================================================
+    $("undoBtn").addEventListener("click", () => {
+      if (editorMode === "asset") return;
+      if (editorMode === "chunk") commitChunkInternal(true);
+      const k = undoKey(activeFile);
+      const st = undoStack[k] || [];
+      if (st.length <= 1) return showToast("Nothing to undo");
+      if (!redoStack[k]) redoStack[k] = [];
+      redoStack[k].push(st.pop());
+      const prev = st[st.length - 1];
+      setDocText(prev);
+      scheduleFileSave(getActiveSlot().id, activeFile, prev);
+      showToast("Undone");
+    });
+
+    $("redoBtn").addEventListener("click", () => {
+      if (editorMode === "asset") return;
+      if (editorMode === "chunk") commitChunkInternal(true);
+      const k = undoKey(activeFile);
+      const rst = redoStack[k] || [];
+      if (!rst.length) return showToast("Nothing to redo");
+      const next = rst.pop();
+      if (!undoStack[k]) undoStack[k] = [];
+      undoStack[k].push(next);
+      setDocText(next);
+      scheduleFileSave(getActiveSlot().id, activeFile, next);
+      showToast("Redone");
+    });
+
+    // =========================================================================
+    // SECTION MANAGEMENT & RENAME
+    // =========================================================================
     function getSlotName(idx) { return workspaces[idx]?.name?.trim() || `Section ${idx + 1}`; }
     function updateSlotBarUI() {
       workspaceSlotLabel.textContent = `${getSlotName(currentSlotIndex)} (${currentSlotIndex + 1}/${workspaces.length})`;
       prevSlotBtn.classList.toggle("hidden", currentSlotIndex === 0);
+    }
+
+    async function renameCurrentSection() {
+      const next = await showCozyPopup({
+        title: "Rename Section",
+        message: "Enter custom name for this section:",
+        icon: "✏️",
+        mode: "prompt",
+        defaultValue: getSlotName(currentSlotIndex),
+        confirmText: "Save"
+      });
+      if (next === null) return;
+      getActiveSlot().name = next.trim() || `Section ${currentSlotIndex + 1}`;
+      updateSlotBarUI();
+      persistMeta();
+      showToast(`Renamed to ${getActiveSlot().name}`);
+    }
+    workspaceSlotLabel.addEventListener("click", (e) => { e.stopPropagation(); renameCurrentSection(); });
+
+    function switchWorkspaceSlot(idx, create = false) {
+      if (idx < 0) return;
+      if (editorMode === "chunk") commitChunkInternal(true);
+      flushPendingFileSave();
+      exitMultiSelect(false);
+      if (idx >= workspaces.length) {
+        if (!create) return;
+        const fresh = createSlotMeta(`Section ${workspaces.length + 1}`);
+        workspaces.push(fresh);
+        for (const p of fresh.fileList) idbSet(getFileKey(fresh.id, p), "");
+      }
+      currentSlotIndex = idx;
+      const s = getActiveSlot();
+      files = {};
+      emptyFolders = [...(s.emptyFolders || [])];
+      expandedFolders = new Set(s.expandedFolders || []);
+      activeFile = s.activeFile && s.fileList.includes(s.activeFile) ? s.activeFile : findEntryHtml() || s.fileList[0];
+      updateSlotBarUI();
+      fileTreeEl.classList.remove("slot-slide-in");
+      void fileTreeEl.offsetWidth;
+      fileTreeEl.classList.add("slot-slide-in");
+      renderFileTree();
+      openFile(activeFile, { syncTree: false, persistMetaNow: true });
+    }
+
+    function deleteCurrentSection() {
+      if (editorMode === "chunk") chunkDirty = false;
+      const s = getActiveSlot();
+      for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
+      if (workspaces.length <= 1) {
+        workspaces[0] = createSlotMeta("Section 1");
+        currentSlotIndex = 0;
+        files = { "index.html": "", "style.css": "", "script.js": "" };
+        for (const p of workspaces[0].fileList) idbSet(getFileKey(workspaces[0].id, p), "");
+      } else {
+        workspaces.splice(currentSlotIndex, 1);
+        currentSlotIndex = Math.min(currentSlotIndex, workspaces.length - 1);
+        files = {};
+      }
+      const next = getActiveSlot();
+      emptyFolders = [...(next.emptyFolders || [])];
+      expandedFolders = new Set(next.expandedFolders || []);
+      activeFile = next.activeFile && next.fileList.includes(next.activeFile) ? next.activeFile : findEntryHtml() || next.fileList[0];
+      updateSlotBarUI();
+      renderFileTree();
+      openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      showToast("Section deleted");
+    }
+
+    prevSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex - 1, false); });
+    nextSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex + 1, true); });
+
+    // =========================================================================
+    // TOOLS: COPY ALL, DELETE LINES (FROM–TO), FIND & REPLACE, DELETE TEXT RANGE
+    // =========================================================================
+    function hideAllToolBars(clearHighlight = true) {
+      $("findBar").classList.add("hidden");
+      $("replaceRow").classList.add("hidden");
+      $("rangeBar").classList.add("hidden");
+      $("rangeEndRow").classList.add("hidden");
+      $("deleteLinesBar").classList.add("hidden");
+      if (clearHighlight) {
+        activeToolMode = null;
+        findMatches = [];
+        findIdx = -1;
+        findQueryLen = 0;
+        rangeStartMatches = [];
+        rangeStartIdx = -1;
+        rangeEndMatches = [];
+        rangeEndIdx = -1;
+        if (editorMode === "virtual") renderVirtualRows();
+        else if (editorMode === "normal") refreshNormalHighlights();
+      }
+    }
+
+    // 1. Copy All Code
+    $("menuCopyAllBtn").addEventListener("click", async () => {
+      waDropdown.classList.add("hidden");
+      if (editorMode === "asset") return showToast("Binary file cannot be copied as text");
+      const text = getCurrentDocText() || "";
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+        else throw new Error("fallback");
+      } catch (e) {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+      }
+      showToast(`Copied ${activeFile.split("/").pop()} (${text.length} chars) ✓`);
+    });
+
+    // 2. Delete Lines (From–To) with live red preview highlight
+    function updateDeleteLinesPreview() {
+      const total = editorMode === "virtual" ? vLines.length : countLinesFast(codeEditor.value || "");
+      const fromLn = parseInt($("lineFromInput").value, 10);
+      const toLn = parseInt($("lineToInput").value || fromLn, 10);
+      if (!fromLn || !toLn || fromLn < 1 || toLn < fromLn || fromLn > total) {
+        $("lineRangeInfo").textContent = "0 lines";
+      } else {
+        const clTo = Math.min(toLn, total);
+        $("lineRangeInfo").textContent = `${clTo - fromLn + 1} ln`;
+        if (editorMode === "virtual") {
+          virtualScroller.scrollTop = Math.max(0, (fromLn - 1) * LINE_H - (virtualScroller.clientHeight || 400) * 0.3);
+        } else {
+          codeEditor.scrollTop = Math.max(0, (fromLn - 1) * LINE_H - (codeEditor.clientHeight || 400) * 0.3);
+        }
+      }
+      if (editorMode === "virtual") renderVirtualRows();
+      else if (editorMode === "normal") refreshNormalHighlights();
+    }
+
+    $("menuDeleteLinesBtn").addEventListener("click", () => {
+      waDropdown.classList.add("hidden");
+      if (editorMode === "asset") return showToast("Open a code file first");
+      if (editorMode === "chunk") commitChunkInternal(true);
+      hideAllToolBars(true);
+      activeToolMode = "deleteLines";
+      $("deleteLinesBar").classList.remove("hidden");
+      $("lineFromInput").value = "";
+      $("lineToInput").value = "";
+      $("lineRangeInfo").textContent = "0 lines";
+      $("lineFromInput").focus();
+    });
+    $("closeDeleteLinesBtn").addEventListener("click", () => hideAllToolBars(true));
+    $("lineFromInput").addEventListener("input", updateDeleteLinesPreview);
+    $("lineToInput").addEventListener("input", updateDeleteLinesPreview);
+
+    $("applyDeleteLinesBtn").addEventListener("click", () => {
+      const full = getCurrentDocText();
+      const lines = full.split("\n");
+      const fromLn = parseInt($("lineFromInput").value, 10);
+      const toLn = parseInt($("lineToInput").value || fromLn, 10);
+      if (!fromLn || !toLn || fromLn < 1 || toLn < fromLn || fromLn > lines.length) {
+        return showToast(`Enter valid lines (1–${lines.length})`);
+      }
+      const end = Math.min(toLn, lines.length);
+      pushUndo(activeFile, full);
+      lines.splice(fromLn - 1, end - fromLn + 1);
+      if (lines.length === 0) lines.push("");
+      const updated = lines.join("\n");
+      hideAllToolBars(true);
+      setDocText(updated, { scrollToLine: Math.max(0, fromLn - 3) });
+      pushUndo(activeFile, updated);
+      scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      showToast(`Deleted lines ${fromLn}–${end} ✓`);
+    });
+
+    // 3. Find & Replace (Focus stays in input + highlights in BOTH normal & virtual mode!)
+    function scrollToOffset(offset) {
+      if (editorMode === "virtual") {
+        const { line } = offsetToLineCol(offset);
+        virtualScroller.scrollTop = Math.max(0, line * LINE_H - (virtualScroller.clientHeight || 400) * 0.35);
+        renderVirtualRows();
+      } else if (editorMode === "normal") {
+        const line = countLinesFast((codeEditor.value || "").slice(0, offset)) - 1;
+        codeEditor.scrollTop = Math.max(0, line * LINE_H - (codeEditor.clientHeight || 400) * 0.35);
+        renderNormalVisibleLines();
+        refreshNormalHighlights();
+      }
+    }
+
+    function runFind(resetIdx = true) {
+      const q = $("findInput").value;
+      const text = getCurrentDocText() || "";
+      findMatches = [];
+      findQueryLen = q.length;
+      if (q) {
+        const lt = text.toLowerCase();
+        const lq = q.toLowerCase();
+        let pos = 0;
+        while ((pos = lt.indexOf(lq, pos)) !== -1) {
+          findMatches.push(pos);
+          pos += Math.max(1, lq.length);
+          if (findMatches.length >= 20000) break;
+        }
+      }
+      if (!findMatches.length) {
+        findIdx = -1;
+        $("findCount").textContent = "0/0";
+      } else {
+        if (resetIdx || findIdx < 0 || findIdx >= findMatches.length) findIdx = 0;
+        $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`;
+        scrollToOffset(findMatches[findIdx]);
+      }
+      if (editorMode === "virtual") renderVirtualRows();
+      else if (editorMode === "normal") refreshNormalHighlights();
+    }
+
+    $("menuFindBtn").addEventListener("click", () => {
+      waDropdown.classList.add("hidden");
+      if (editorMode === "asset") return showToast("Open a code file first");
+      if (editorMode === "chunk") commitChunkInternal(true);
+      hideAllToolBars(true);
+      activeToolMode = "find";
+      $("findBar").classList.remove("hidden");
+      $("findInput").focus();
+      runFind(true);
+    });
+    $("closeFindBtn").addEventListener("click", () => hideAllToolBars(true));
+
+    let findTimer = null;
+    $("findInput").addEventListener("input", () => {
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => runFind(true), 90);
+    });
+    $("findNextBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!findMatches.length) return;
+      findIdx = (findIdx + 1) % findMatches.length;
+      $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`;
+      scrollToOffset(findMatches[findIdx]);
+    });
+    $("findPrevBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!findMatches.length) return;
+      findIdx = (findIdx - 1 + findMatches.length) % findMatches.length;
+      $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`;
+      scrollToOffset(findMatches[findIdx]);
+    });
+    $("replaceAllToggleBtn").addEventListener("click", (e) => {
+      repAll = !repAll;
+      e.currentTarget.classList.toggle("active", repAll);
+    });
+    $("toggleReplaceRowBtn").addEventListener("click", () => {
+      const hidden = $("replaceRow").classList.toggle("hidden");
+      if (!hidden) $("replaceInput").focus();
+    });
+    $("executeReplaceBtn").addEventListener("click", () => {
+      const q = $("findInput").value;
+      const rep = $("replaceInput").value;
+      if (!q || !findMatches.length) return;
+      const full = getCurrentDocText();
+      pushUndo(activeFile, full);
+      let updated = full;
+      let count = 1;
+      if (repAll) {
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        count = findMatches.length;
+        updated = full.replace(new RegExp(escaped, "gi"), () => rep);
+      } else if (findIdx >= 0 && findIdx < findMatches.length) {
+        const p = findMatches[findIdx];
+        updated = full.slice(0, p) + rep + full.slice(p + q.length);
+      }
+      setDocText(updated);
+      pushUndo(activeFile, updated);
+      scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      runFind(false);
+      showToast(repAll ? `Replaced ${count} matches` : "Replaced 1 match");
+    });
+
+    // 4. Visual Delete Text Range (Start match highlight -> End match highlight -> Delete)
+    function runRangeStartSearch(resetIdx = true) {
+      const q = $("rangeStartInput").value;
+      const text = getCurrentDocText() || "";
+      rangeStartMatches = [];
+      if (q) {
+        let pos = 0;
+        while ((pos = text.indexOf(q, pos)) !== -1) {
+          rangeStartMatches.push(pos);
+          pos += Math.max(1, q.length);
+          if (rangeStartMatches.length >= 5000) break;
+        }
+      }
+      if (!rangeStartMatches.length) {
+        rangeStartIdx = -1;
+        $("rangeStartCount").textContent = "0/0";
+      } else {
+        if (resetIdx || rangeStartIdx < 0 || rangeStartIdx >= rangeStartMatches.length) rangeStartIdx = 0;
+        $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`;
+        scrollToOffset(rangeStartMatches[rangeStartIdx]);
+      }
+      runRangeEndSearch(true);
+    }
+
+    function runRangeEndSearch(resetIdx = true) {
+      const sQ = $("rangeStartInput").value;
+      const eQ = $("rangeEndInput").value;
+      const text = getCurrentDocText() || "";
+      rangeEndMatches = [];
+      if (eQ && rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) {
+        let pos = rangeStartMatches[rangeStartIdx] + sQ.length;
+        while ((pos = text.indexOf(eQ, pos)) !== -1) {
+          rangeEndMatches.push(pos);
+          pos += Math.max(1, eQ.length);
+          if (rangeEndMatches.length >= 5000) break;
+        }
+      }
+      if (!rangeEndMatches.length) {
+        rangeEndIdx = -1;
+        $("rangeEndCount").textContent = "0/0";
+      } else {
+        if (resetIdx || rangeEndIdx < 0 || rangeEndIdx >= rangeEndMatches.length) rangeEndIdx = 0;
+        $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`;
+        if (!$("rangeEndRow").classList.contains("hidden")) scrollToOffset(rangeEndMatches[rangeEndIdx]);
+      }
+      if (editorMode === "virtual") renderVirtualRows();
+      else if (editorMode === "normal") refreshNormalHighlights();
+    }
+
+    $("menuDeleteRangeBtn").addEventListener("click", () => {
+      waDropdown.classList.add("hidden");
+      if (editorMode === "asset") return showToast("Open a code file first");
+      if (editorMode === "chunk") commitChunkInternal(true);
+      hideAllToolBars(true);
+      activeToolMode = "range";
+      $("rangeBar").classList.remove("hidden");
+      $("rangeStartInput").value = "";
+      $("rangeEndInput").value = "";
+      $("rangeStartCount").textContent = "0/0";
+      $("rangeEndCount").textContent = "0/0";
+      $("rangeStartInput").focus();
+    });
+    $("closeRangeBtn").addEventListener("click", () => hideAllToolBars(true));
+    $("rangeStartInput").addEventListener("input", () => runRangeStartSearch(true));
+    $("rangeStartPrevBtn").addEventListener("click", () => {
+      if (!rangeStartMatches.length) return;
+      rangeStartIdx = (rangeStartIdx - 1 + rangeStartMatches.length) % rangeStartMatches.length;
+      $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`;
+      scrollToOffset(rangeStartMatches[rangeStartIdx]);
+      runRangeEndSearch(true);
+    });
+    $("rangeStartNextBtn").addEventListener("click", () => {
+      if (!rangeStartMatches.length) return;
+      rangeStartIdx = (rangeStartIdx + 1) % rangeStartMatches.length;
+      $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`;
+      scrollToOffset(rangeStartMatches[rangeStartIdx]);
+      runRangeEndSearch(true);
+    });
+    $("rangeNextStepBtn").addEventListener("click", () => {
+      if (rangeStartIdx < 0) return showToast("Enter a valid Start text first");
+      $("rangeEndRow").classList.remove("hidden");
+      $("rangeEndInput").focus();
+      runRangeEndSearch(true);
+    });
+    $("rangeEndInput").addEventListener("input", () => runRangeEndSearch(true));
+    $("rangeEndPrevBtn").addEventListener("click", () => {
+      if (!rangeEndMatches.length) return;
+      rangeEndIdx = (rangeEndIdx - 1 + rangeEndMatches.length) % rangeEndMatches.length;
+      $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`;
+      scrollToOffset(rangeEndMatches[rangeEndIdx]);
+    });
+    $("rangeEndNextBtn").addEventListener("click", () => {
+      if (!rangeEndMatches.length) return;
+      rangeEndIdx = (rangeEndIdx + 1) % rangeEndMatches.length;
+      $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`;
+      scrollToOffset(rangeEndMatches[rangeEndIdx]);
+    });
+    $("executeRangeDeleteBtn").addEventListener("click", () => {
+      const sQ = $("rangeStartInput").value;
+      const eQ = $("rangeEndInput").value;
+      if (!sQ || rangeStartIdx < 0 || !eQ || rangeEndIdx < 0) return showToast("Select valid start & end matches");
+      const sPos = rangeStartMatches[rangeStartIdx];
+      const ePos = rangeEndMatches[rangeEndIdx] + eQ.length;
+      if (ePos <= sPos) return;
+      const full = getCurrentDocText();
+      pushUndo(activeFile, full);
+      const updated = full.slice(0, sPos) + full.slice(ePos);
+      hideAllToolBars(true);
+      setDocText(updated, { scrollToLine: Math.max(0, offsetToLineCol(sPos).line - 2) });
+      pushUndo(activeFile, updated);
+      scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      showToast("Deleted text range ✓");
+    });
+
+    // =========================================================================
+    // MENUS, PRIVACY, FULLSCREEN, SYMBOL BAR, WORD WRAP
+    // =========================================================================
+    moreMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearSel();
+      const show = waDropdown.classList.contains("hidden");
+      waDropdown.classList.toggle("hidden", !show);
+      moreMenuBtn.setAttribute("aria-expanded", String(show));
+    });
+    previewMoreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearSel();
+      const show = previewDropdown.classList.contains("hidden");
+      previewDropdown.classList.toggle("hidden", !show);
+      previewMoreBtn.setAttribute("aria-expanded", String(show));
+    });
+    document.addEventListener("click", (e) => {
+      if (!waDropdown.contains(e.target) && !moreMenuBtn.contains(e.target)) { waDropdown.classList.add("hidden"); moreMenuBtn.setAttribute("aria-expanded", "false"); }
+      if (!previewDropdown.contains(e.target) && !previewMoreBtn.contains(e.target)) { previewDropdown.classList.add("hidden"); previewMoreBtn.setAttribute("aria-expanded", "false"); }
+      if (!$("fileAreaContextMenu").contains(e.target)) $("fileAreaContextMenu").classList.add("hidden");
+    });
+
+    $("menuPrivacyBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("privacyModalOverlay").classList.remove("hidden"); });
+    $("closePrivacyTopBtn").onclick = $("closePrivacyBottomBtn").onclick = () => $("privacyModalOverlay").classList.add("hidden");
+    $("privacyModalOverlay").addEventListener("click", (e) => { if (e.target === $("privacyModalOverlay")) $("privacyModalOverlay").classList.add("hidden"); });
+
+    function enterFS() { waDropdown.classList.add("hidden"); previewDropdown.classList.add("hidden"); closeMobileSidebar(); document.body.classList.add("app-fullscreen"); $("exitFullscreenBtn").classList.remove("hidden"); }
+    function exitFS() { document.body.classList.remove("app-fullscreen"); $("exitFullscreenBtn").classList.add("hidden"); }
+    $("menuFullscreenBtn").addEventListener("click", enterFS);
+    $("previewFullscreenBtn").addEventListener("click", enterFS);
+    $("exitFullscreenBtn").addEventListener("click", exitFS);
+
+    $("menuSymbolBarBtn").addEventListener("click", () => {
+      const h = symbolBar.classList.toggle("hidden");
+      $("symbolBarState").textContent = h ? "OFF" : "ON";
+      $("symbolBarState").classList.toggle("on", !h);
+      waDropdown.classList.add("hidden");
+    });
+    symbolBar.addEventListener("click", (e) => {
+      const b = e.target.closest(".sym-key");
+      if (!b) return;
+      insertTextIntoActiveEditor(b.getAttribute("data-insert") || "");
+    });
+
+    $("menuWordWrapBtn").addEventListener("click", () => {
+      const w = codeEditor.classList.toggle("word-wrap");
+      highlightBackdrop.classList.toggle("word-wrap", w);
+      chunkTextarea.classList.toggle("word-wrap", w);
+      $("wordWrapState").textContent = w ? "ON" : "OFF";
+      $("wordWrapState").classList.toggle("on", w);
+      if (editorMode === "normal") lineNumbers.classList.toggle("hidden", w);
+      if (editorMode === "chunk") chunkLineNumbers.classList.toggle("hidden", w);
+      waDropdown.classList.add("hidden");
+      if (w && editorMode === "virtual") showToast("Wrap active inside Tap-to-Edit mode");
+    });
+
+    // =========================================================================
+    // EXPLORER TREE (Nested Folders + Swipe Left Del / Swipe Right New + Long Press)
+    // =========================================================================
+    function getFileIcon(n) {
+      const l = n.toLowerCase();
+      if (l.endsWith(".html") || l.endsWith(".htm")) return "🌐";
+      if (l.endsWith(".css")) return "🎨";
+      if (l.endsWith(".js") || l.endsWith(".mjs")) return "⚡";
+      if (l.endsWith(".json")) return "📋";
+      if (/\.(png|jpe?g|gif|webp|svg|ico)$/.test(l)) return "🖼️";
+      if (/\.(mp3|wav|ogg|m4a|aac)$/.test(l)) return "🎵";
+      return "📄";
+    }
+    function getMimeType(p) {
+      const ext = p.includes(".") ? p.split(".").pop().toLowerCase() : "";
+      return ({
+        html: "text/html", htm: "text/html", css: "text/css", js: "application/javascript",
+        mjs: "application/javascript", json: "application/json", svg: "image/svg+xml",
+        png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+        webp: "image/webp", ico: "image/x-icon", mp3: "audio/mpeg", wav: "audio/wav",
+        ogg: "audio/ogg", m4a: "audio/mp4"
+      })[ext] || "application/octet-stream";
+    }
+    function isTextFile(p) {
+      return /\.(html?|css|m?js|cjs|ts|jsx|tsx|json|svg|txt|md|xml|csv|ya?ml|ini|env|php|py|java|c|cpp|sql|sh)$/i.test(p);
+    }
+    function isMediaOrImageFile(p) {
+      return /\.(png|jpe?g|gif|webp|svg|ico|bmp|mp3|wav|ogg|m4a|aac|mp4|webm)$/i.test(p);
+    }
+    function findEntryHtml(preferredFolder = "") {
+      const list = getActiveFileList();
+      if (preferredFolder) {
+        const pre = preferredFolder + "/";
+        const sub = list.filter((k) => k.startsWith(pre));
+        const idx = sub.find((k) => k.toLowerCase() === `${pre}index.html`.toLowerCase());
+        if (idx) return idx;
+        const any = sub.find((k) => k.toLowerCase().endsWith(".html"));
+        if (any) return any;
+      }
+      return list.find((k) => k.toLowerCase() === "index.html")
+        || list.find((k) => k.toLowerCase().endsWith("/index.html"))
+        || list.find((k) => k.toLowerCase().endsWith(".html")) || null;
+    }
+
+    function expandParentsOf(filePath) {
+      if (!filePath || !filePath.includes("/")) return;
+      const parts = filePath.split("/"); parts.pop();
+      let acc = "";
+      for (const p of parts) { acc = acc ? `${acc}/${p}` : p; expandedFolders.add(acc); }
+    }
+
+    function buildTreeStructure() {
+      const root = { folders: {}, files: [] };
+      for (const fPath of emptyFolders) {
+        const parts = fPath.split("/").filter(Boolean);
+        let node = root, cur = "";
+        for (const p of parts) {
+          cur = cur ? `${cur}/${p}` : p;
+          if (!node.folders[p]) node.folders[p] = { name: p, path: cur, folders: {}, files: [] };
+          node = node.folders[p];
+        }
+      }
+      for (const fPath of getActiveFileList()) {
+        const parts = fPath.split("/").filter(Boolean);
+        const fName = parts.pop();
+        let node = root, cur = "";
+        for (const p of parts) {
+          cur = cur ? `${cur}/${p}` : p;
+          if (!node.folders[p]) node.folders[p] = { name: p, path: cur, folders: {}, files: [] };
+          node = node.folders[p];
+        }
+        node.files.push({ name: fName, path: fPath });
+      }
+      return root;
+    }
+
+    function renderQuickTabs() {
+      fileTabsBar.innerHTML = "";
+      const priority = ["index.html", "style.css", "script.js"];
+      const sorted = [...getActiveFileList()].sort((a, b) => {
+        const ba = a.split("/").pop(), bb = b.split("/").pop();
+        const ia = priority.indexOf(ba), ib = priority.indexOf(bb);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b);
+      });
+      for (const p of sorted.slice(0, 14)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `file-tab-pill ${p === activeFile ? "active" : ""}`;
+        btn.textContent = `${getFileIcon(p)} ${p.split("/").pop()}`;
+        btn.onclick = () => openFile(p);
+        fileTabsBar.appendChild(btn);
+      }
+    }
+
+    function renderTreeNodes(node, depth = 0) {
+      const frag = document.createDocumentFragment();
+      for (const fName of Object.keys(node.folders).sort((a, b) => a.localeCompare(b))) {
+        const folder = node.folders[fName];
+        const isExp = expandedFolders.has(folder.path);
+        const row = document.createElement("div");
+        row.className = "tree-row folder-row";
+        row.style.paddingLeft = `${8 + depth * 14}px`;
+        row.setAttribute("data-swipe-type", "folder");
+        row.setAttribute("data-swipe-path", folder.path);
+        const left = document.createElement("div");
+        left.className = "tree-left";
+        left.innerHTML = `${isMultiSelectMode ? `<input type="checkbox" class="file-select-checkbox" ${selectedPaths.has(folder.path) ? "checked" : ""} />` : `<span class="tree-caret">${isExp ? "▾" : "▸"}</span>`}<span class="tree-icon">${isExp ? "📂" : "📁"}</span><span class="file-name">${escapeHtml(folder.name)}</span>`;
+        row.appendChild(left);
+        if (!isMultiSelectMode) {
+          const plus = document.createElement("button");
+          plus.className = "row-mini-btn plus-btn";
+          plus.textContent = "+";
+          plus.onclick = (e) => { e.stopPropagation(); openFolderSheet(folder.path); };
+          row.appendChild(plus);
+        }
+        row.onclick = () => {
+          if (isMultiSelectMode) {
+            selectedPaths.has(folder.path) ? selectedPaths.delete(folder.path) : selectedPaths.add(folder.path);
+            $("multiSelectCount").textContent = `${selectedPaths.size} selected`;
+            renderFileTree(); return;
+          }
+          isExp ? expandedFolders.delete(folder.path) : expandedFolders.add(folder.path);
+          scheduleMetaSave(); renderFileTree();
+        };
+        frag.appendChild(row);
+        if (isExp) frag.appendChild(renderTreeNodes(folder, depth + 1));
+      }
+
+      const priority = ["index.html", "style.css", "script.js"];
+      const sortedFiles = [...node.files].sort((a, b) => {
+        const ia = priority.indexOf(a.name), ib = priority.indexOf(b.name);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.name.localeCompare(b.name);
+      });
+      for (const fObj of sortedFiles) {
+        const row = document.createElement("div");
+        row.className = `tree-row ${fObj.path === activeFile ? "active" : ""}`;
+        row.style.paddingLeft = `${14 + depth * 14}px`;
+        row.setAttribute("data-swipe-type", "file");
+        row.setAttribute("data-swipe-path", fObj.path);
+        const left = document.createElement("div");
+        left.className = "tree-left";
+        left.innerHTML = `${isMultiSelectMode ? `<input type="checkbox" class="file-select-checkbox" ${selectedPaths.has(fObj.path) ? "checked" : ""} />` : ""}<span class="tree-icon">${getFileIcon(fObj.name)}</span><span class="file-name">${escapeHtml(fObj.name)}</span>`;
+        row.appendChild(left);
+        row.onclick = () => {
+          if (isMultiSelectMode) {
+            selectedPaths.has(fObj.path) ? selectedPaths.delete(fObj.path) : selectedPaths.add(fObj.path);
+            $("multiSelectCount").textContent = `${selectedPaths.size} selected`;
+            renderFileTree(); return;
+          }
+          openFile(fObj.path); closeMobileSidebar();
+        };
+        frag.appendChild(row);
+      }
+      return frag;
+    }
+
+    function renderFileTree() {
+      fileTreeEl.innerHTML = "";
+      fileTreeEl.appendChild(renderTreeNodes(buildTreeStructure(), 0));
+      renderQuickTabs();
+      updateSlotBarUI();
+    }
+
+    function exitMultiSelect(rerender = true) {
+      isMultiSelectMode = false; selectedPaths.clear();
+      $("multiSelectBar").classList.add("hidden");
+      if (rerender) renderFileTree();
+    }
+    $("ctxRenameSectionBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); renameCurrentSection(); });
+    $("ctxSelectFilesBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); isMultiSelectMode = true; $("multiSelectBar").classList.remove("hidden"); $("multiSelectCount").textContent = "0 selected"; renderFileTree(); });
+    $("ctxDeleteSectionBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); deleteCurrentSection(); });
+    $("ctxCancelBtn").addEventListener("click", () => $("fileAreaContextMenu").classList.add("hidden"));
+    $("cancelMultiSelectBtn").addEventListener("click", () => exitMultiSelect(true));
+
+    function deletePathInstant(path, type) {
+      const s = getActiveSlot();
+      if (type === "folder") {
+        const pre = path + "/";
+        for (const p of [...s.fileList]) {
+          if (p.startsWith(pre)) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
+        }
+        emptyFolders = emptyFolders.filter((f) => f !== path && !f.startsWith(pre));
+      } else {
+        delete files[path]; removePathFromSlot(s, path); idbDelete(getFileKey(s.id, path));
+      }
+      if (!s.fileList.length) { addPathToSlot(s, "index.html"); files["index.html"] = ""; idbSet(getFileKey(s.id, "index.html"), ""); }
+      if (!s.fileList.includes(activeFile)) activeFile = findEntryHtml() || s.fileList[0];
+      renderFileTree();
+      openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      showToast(`Deleted ${path.split("/").pop()}`);
+    }
+
+    $("deleteSelectedBtn").addEventListener("click", () => {
+      if (!selectedPaths.size) return;
+      const s = getActiveSlot();
+      for (const p of Array.from(selectedPaths)) {
+        if (s.fileList.includes(p)) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
+        else {
+          const pre = p + "/";
+          for (const k of [...s.fileList]) if (k.startsWith(pre)) { delete files[k]; removePathFromSlot(s, k); idbDelete(getFileKey(s.id, k)); }
+          emptyFolders = emptyFolders.filter((f) => f !== p && !f.startsWith(pre));
+        }
+      }
+      if (!s.fileList.length) { addPathToSlot(s, "index.html"); files["index.html"] = ""; }
+      activeFile = s.fileList.includes(activeFile) ? activeFile : findEntryHtml() || s.fileList[0];
+      exitMultiSelect(false); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      showToast("Selected items deleted");
+    });
+
+    // Swipe Gestures (Left Swipe on row = instant delete, Right Swipe = New/Next Section, Long Press = Menu)
+    let gs = null, lp = null;
+    fileTreeEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return; clearSel();
+      const t = e.touches[0], row = e.target.closest(".tree-row");
+      gs = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, row, axis: null, lp: false };
+      clearTimeout(lp);
+      lp = setTimeout(() => {
+        if (gs && !gs.axis) {
+          gs.lp = true; clearSel();
+          $("fileAreaContextMenu").style.left = `${Math.min(Math.max(10, t.clientX), window.innerWidth - 200)}px`;
+          $("fileAreaContextMenu").style.top = `${Math.min(Math.max(50, t.clientY), window.innerHeight - 190)}px`;
+          $("fileAreaContextMenu").classList.remove("hidden");
+        }
+      }, 480);
+    }, { passive: true });
+
+    fileTreeEl.addEventListener("touchmove", (e) => {
+      if (!gs || e.touches.length !== 1) return;
+      const t = e.touches[0]; gs.lx = t.clientX; gs.ly = t.clientY;
+      const dx = gs.lx - gs.x, dy = gs.ly - gs.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(lp);
+      if (!gs.axis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) gs.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (gs.axis !== "x" || gs.lp || isMultiSelectMode) return;
+      if (dx < 0 && gs.row) {
+        gs.row.style.transition = "none";
+        gs.row.style.transform = `translateX(${Math.max(dx, -110)}px)`;
+        gs.row.classList.add("swipe-deleting");
+      } else if (dx > 0) {
+        fileTreeEl.style.transition = "none";
+        fileTreeEl.style.transform = `translateX(${Math.min(dx * 0.35, 36)}px)`;
+      }
+    }, { passive: true });
+
+    fileTreeEl.addEventListener("touchend", () => {
+      clearTimeout(lp);
+      if (!gs) return;
+      const st = gs; gs = null;
+      if (st.row) { st.row.style.transition = "transform 0.16s ease"; st.row.style.transform = ""; st.row.classList.remove("swipe-deleting"); }
+      fileTreeEl.style.transition = "transform 0.16s ease"; fileTreeEl.style.transform = "";
+      if (st.lp || isMultiSelectMode || st.axis !== "x") return;
+      const dx = st.lx - st.x;
+      if (Math.abs(dx) < 60) return;
+
+      const blockClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      fileTreeEl.addEventListener("click", blockClick, { capture: true, once: true });
+      setTimeout(() => fileTreeEl.removeEventListener("click", blockClick, { capture: true }), 80);
+
+      if (dx < -60 && st.row) {
+        deletePathInstant(st.row.getAttribute("data-swipe-path"), st.row.getAttribute("data-swipe-type"));
+      } else if (dx > 60) {
+        switchWorkspaceSlot(currentSlotIndex + 1, true);
+      }
+    });
+
+    fileTreeEl.addEventListener("contextmenu", (e) => {
+      e.preventDefault(); clearSel();
+      $("fileAreaContextMenu").style.left = `${Math.min(Math.max(10, e.clientX), window.innerWidth - 200)}px`;
+      $("fileAreaContextMenu").style.top = `${Math.min(Math.max(50, e.clientY), window.innerHeight - 190)}px`;
+      $("fileAreaContextMenu").classList.remove("hidden");
+    });
+
+    // =========================================================================
+    // OPEN FILE, CREATE, FOLDER SHEET, ZIP IMPORT/EXPORT
+    // =========================================================================
+    async function openFile(fileName, { syncTree = true, persistMetaNow = false } = {}) {
+      const slot = getActiveSlot();
+      if (!slot.fileList.includes(fileName)) return;
+      if (editorMode === "chunk") commitChunkInternal(false);
+      flushPendingFileSave();
+
+      const reqId = ++openRequestId;
+      activeFile = fileName;
+      slot.activeFile = fileName;
+      expandParentsOf(fileName);
+      hideAllToolBars(true);
+
+      if (syncTree) renderFileTree();
+      if (persistMetaNow) persistMeta(); else scheduleMetaSave();
+
+      const content = await ensureFileLoaded(fileName);
+      if (reqId !== openRequestId) return;
+
+      assetAudio.pause(); assetAudio.src = "";
+      if (typeof content === "string" && content.startsWith("data:image/")) {
+        showOnlyEditorView("asset");
+        assetImage.classList.remove("hidden"); assetAudio.classList.add("hidden");
+        assetImage.src = content; assetInfo.textContent = `Image Asset: ${fileName}`;
+      } else if (typeof content === "string" && content.startsWith("data:audio/")) {
+        showOnlyEditorView("asset");
+        assetImage.classList.add("hidden"); assetAudio.classList.remove("hidden");
+        assetAudio.src = content; assetInfo.textContent = `Audio Asset: ${fileName}`;
+      } else if (typeof content === "string" && content.startsWith("data:")) {
+        showOnlyEditorView("asset");
+        assetImage.classList.add("hidden"); assetAudio.classList.add("hidden");
+        assetInfo.textContent = `Binary Asset: ${fileName}`;
+      } else {
+        setDocText(content || "", { resetScroll: true });
+        if (!undoStack[undoKey(fileName)]) pushUndo(fileName, files[fileName]);
+      }
     }
 
     async function showCozyPopup({ title = "Notice", message = "", icon = "✨", tone = "info", mode = "alert", defaultValue = "", confirmText = "OK", cancelText = "Cancel" }) {
@@ -718,443 +2411,377 @@
         $("cozyCancelBtn").textContent = cancelText; $("cozyCancelBtn").classList.toggle("hidden", mode === "alert");
         const inp = $("cozyInput"); inp.classList.toggle("hidden", mode !== "prompt"); inp.value = defaultValue;
         $("cozyModalOverlay").classList.remove("hidden");
-        const done = (r) => { $("cozyModalOverlay").classList.add("hidden"); resolve(r); };
+        if (mode === "prompt") setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 30);
+        const done = (r) => {
+          $("cozyModalOverlay").classList.add("hidden");
+          $("cozyConfirmBtn").onclick = null; $("cozyCancelBtn").onclick = null; inp.onkeydown = null;
+          resolve(r);
+        };
         $("cozyConfirmBtn").onclick = () => done(mode === "prompt" ? inp.value : true);
         $("cozyCancelBtn").onclick = () => done(mode === "prompt" ? null : false);
+        inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); done(inp.value); } else if (e.key === "Escape") { e.preventDefault(); done(null); } };
       });
     }
 
-    async function renameCurrentSection() {
-      const next = await showCozyPopup({ title: "Rename Section", message: "Enter custom name:", icon: "✏️", mode: "prompt", defaultValue: getSlotName(currentSlotIndex), confirmText: "Save" });
-      if (next === null) return;
-      getActiveSlot().name = next.trim() || `Section ${currentSlotIndex + 1}`;
-      updateSlotBarUI(); persistMeta();
-    }
-    workspaceSlotLabel.addEventListener("click", (e) => { e.stopPropagation(); renameCurrentSection(); });
-
-    function switchWorkspaceSlot(idx, create = false) {
-      if (idx < 0) return;
-      exitMultiSelect(false);
-      if (idx >= workspaces.length) {
-        if (!create) return;
-        const fresh = createSlotMeta(`Section ${workspaces.length + 1}`);
-        workspaces.push(fresh);
-        for (const p of fresh.fileList) idbSet(getFileKey(fresh.id, p), "");
-      }
-      currentSlotIndex = idx;
+    async function promptCreateFile(prefix = "") {
+      const n = await showCozyPopup({ title: "New File", message: "Enter file name (e.g. index.html, style.css):", icon: "📄", mode: "prompt", defaultValue: prefix, confirmText: "Create" });
+      if (!n) return;
+      const clean = n.trim().replace(/^\/+/, "").replace(/\/+/g, "/");
+      if (!clean || clean.endsWith("/")) return;
       const s = getActiveSlot();
-      files = {}; emptyFolders = [...(s.emptyFolders || [])]; expandedFolders = new Set(s.expandedFolders || []);
-      activeFile = s.activeFile && s.fileList.includes(s.activeFile) ? s.activeFile : findEntryHtml() || s.fileList[0];
-      updateSlotBarUI(); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      addPathToSlot(s, clean);
+      if (!(clean in files)) { files[clean] = ""; idbSet(getFileKey(s.id, clean), ""); }
+      openFile(clean, { syncTree: true, persistMetaNow: true });
+      closeMobileSidebar();
     }
 
-    function deleteCurrentSection() {
+    async function promptCreateFolder(prefix = "") {
+      const n = await showCozyPopup({ title: "New Folder", message: "Enter folder name:", icon: "📁", mode: "prompt", defaultValue: prefix, confirmText: "Create" });
+      if (!n) return;
+      const clean = n.trim().replace(/^\/+|\/+$/g, "").replace(/\/+/g, "/");
+      if (!clean) return;
+      if (!emptyFolders.includes(clean)) emptyFolders.push(clean);
+      expandedFolders.add(clean); persistMeta(); renderFileTree();
+    }
+
+    $("newFileBtn").addEventListener("click", () => promptCreateFile(""));
+    $("newFolderBtn").addEventListener("click", () => promptCreateFolder(""));
+    $("rootImportZipBtn").addEventListener("click", () => { pendingUploadFolder = ""; $("zipInput").click(); });
+    $("rootUploadBtn").addEventListener("click", () => { pendingUploadFolder = ""; $("assetUploadInput").click(); });
+    $("resetBtn").addEventListener("click", async () => {
+      if (!(await showCozyPopup({ title: "Reset Section?", message: "Clear all files in this section?", icon: "🧹", tone: "danger", mode: "confirm", confirmText: "Reset" }))) return;
       const s = getActiveSlot();
       for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
-      if (workspaces.length <= 1) {
-        workspaces[0] = createSlotMeta("Section 1"); currentSlotIndex = 0; files = { "index.html": "", "style.css": "", "script.js": "" };
-        for (const p of workspaces[0].fileList) idbSet(getFileKey(workspaces[0].id, p), "");
-      } else {
-        workspaces.splice(currentSlotIndex, 1); currentSlotIndex = Math.min(currentSlotIndex, workspaces.length - 1); files = {};
-      }
-      const next = getActiveSlot();
-      emptyFolders = [...(next.emptyFolders || [])]; expandedFolders = new Set(next.expandedFolders || []);
-      activeFile = next.activeFile && next.fileList.includes(next.activeFile) ? next.activeFile : findEntryHtml() || next.fileList[0];
-      updateSlotBarUI(); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true });
-      showToast("Section deleted");
-    }
-
-    prevSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex - 1, false); });
-    nextSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex + 1, true); });
-
-    function getFileIcon(n) {
-      const l = n.toLowerCase();
-      if (l.endsWith(".html") || l.endsWith(".htm")) return "🌐"; if (l.endsWith(".css")) return "🎨";
-      if (l.endsWith(".js") || l.endsWith(".mjs")) return "⚡"; if (l.endsWith(".json")) return "📋";
-      if (/\.(png|jpe?g|gif|webp|svg|ico)$/.test(l)) return "🖼️"; if (/\.(mp3|wav|ogg|m4a)$/.test(l)) return "🎵";
-      return "📄";
-    }
-    function getMimeType(p) {
-      const ext = p.includes(".") ? p.split(".").pop().toLowerCase() : "";
-      return ({ html: "text/html", htm: "text/html", css: "text/css", js: "application/javascript", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav" })[ext] || "application/octet-stream";
-    }
-    function isTextFile(p) { return /\.(html?|css|m?js|cjs|ts|jsx|tsx|json|svg|txt|md|xml|csv|ya?ml|ini|env|php|py|java|c|cpp|sql|sh)$/i.test(p); }
-    function findEntryHtml() {
-      const list = getActiveFileList();
-      return list.find((k) => k.toLowerCase() === "index.html") || list.find((k) => k.toLowerCase().endsWith("/index.html")) || list.find((k) => k.toLowerCase().endsWith(".html")) || null;
-    }
-
-    async function openFile(fileName, { syncTree = true, persistMetaNow = false } = {}) {
-      const slot = getActiveSlot();
-      if (!slot.fileList.includes(fileName)) return;
-      const reqId = ++openRequestId;
-      activeFile = fileName; slot.activeFile = fileName;
-      if (syncTree) renderFileTree();
-      if (persistMetaNow) persistMeta(); else scheduleMetaSave();
-
-      const content = await ensureFileLoaded(fileName);
-      if (reqId !== openRequestId) return;
-
-      $("assetAudio").pause(); $("assetAudio").src = "";
-      if (typeof content === "string" && content.startsWith("data:image/")) {
-        codeEditor.classList.add("hidden"); lineNumbers.classList.add("hidden"); editorStage.classList.remove("hl-on");
-        $("assetPreviewBox").classList.remove("hidden"); $("assetImage").classList.remove("hidden"); $("assetAudio").classList.add("hidden");
-        $("assetImage").src = content; $("assetInfo").textContent = fileName;
-      } else if (typeof content === "string" && content.startsWith("data:audio/")) {
-        codeEditor.classList.add("hidden"); lineNumbers.classList.add("hidden"); editorStage.classList.remove("hl-on");
-        $("assetPreviewBox").classList.remove("hidden"); $("assetImage").classList.add("hidden"); $("assetAudio").classList.remove("hidden");
-        $("assetAudio").src = content; $("assetInfo").textContent = fileName;
-      } else {
-        $("assetPreviewBox").classList.add("hidden"); codeEditor.classList.remove("hidden");
-        lineNumbers.classList.toggle("hidden", codeEditor.classList.contains("word-wrap"));
-        const nextVal = content || "";
-        if (codeEditor.value !== nextVal) codeEditor.value = nextVal;
-        codeEditor.scrollTop = 0;
-        totalLineCount = countLinesFast(nextVal);
-        renderVisibleLineNumbers();
-      }
-    }
-
-    let lineTimer = null;
-    codeEditor.addEventListener("input", () => {
-      const s = getActiveSlot();
-      const val = codeEditor.value;
-      files[activeFile] = val;
-      scheduleFileSave(s.id, activeFile, val);
-      clearTimeout(lineTimer);
-      lineTimer = setTimeout(() => updateLineNumbers(), 220);
+      s.fileList = ["index.html", "style.css", "script.js"];
+      files = { "index.html": "", "style.css": "", "script.js": "" };
+      emptyFolders = []; expandedFolders.clear();
+      for (const p of s.fileList) idbSet(getFileKey(s.id, p), "");
+      openFile("index.html", { syncTree: true, persistMetaNow: true });
+      showToast("Section reset");
     });
 
-    // Insert large clipboard payloads in small slices so the main thread can
-    // paint and process taps between slices (important on mobile browsers).
-    let pasteInProgress = false;
-    codeEditor.addEventListener("paste", (event) => {
-      if (pasteInProgress) {
-        event.preventDefault();
-        return;
+    function openFolderSheet(folderPath) {
+      sheetTargetFolder = folderPath;
+      $("sheetFolderTitle").textContent = folderPath;
+      $("folderSheetOverlay").classList.remove("hidden");
+    }
+    function closeFolderSheet() { $("folderSheetOverlay").classList.add("hidden"); }
+    $("closeSheetBtn").addEventListener("click", closeFolderSheet);
+    $("folderSheetOverlay").addEventListener("click", (e) => { if (e.target === $("folderSheetOverlay")) closeFolderSheet(); });
+    $("sheetNewFileBtn").addEventListener("click", () => { const f = sheetTargetFolder; closeFolderSheet(); promptCreateFile(`${f}/`); });
+    $("sheetNewFolderBtn").addEventListener("click", () => { const f = sheetTargetFolder; closeFolderSheet(); promptCreateFolder(`${f}/`); });
+    $("sheetImportZipBtn").addEventListener("click", () => { pendingUploadFolder = sheetTargetFolder; closeFolderSheet(); $("zipInput").click(); });
+    $("sheetUploadFilesBtn").addEventListener("click", () => { pendingUploadFolder = sheetTargetFolder; closeFolderSheet(); $("assetUploadInput").click(); });
+    $("sheetExportZipBtn").addEventListener("click", async () => {
+      if (!(await ensureJSZip())) return;
+      const folder = sheetTargetFolder; closeFolderSheet();
+      const pre = folder + "/", zip = new JSZip();
+      for (const p of getActiveFileList().filter((k) => k.startsWith(pre))) {
+        const c = await ensureFileLoaded(p);
+        const rel = p.slice(pre.length);
+        if (typeof c === "string" && c.startsWith("data:")) zip.file(rel, c.split(",")[1], { base64: true });
+        else zip.file(rel, c);
       }
-
-      const clipboardText = event.clipboardData?.getData("text/plain");
-      if (typeof clipboardText !== "string" || clipboardText.length === 0) {
-        // Let the browser handle non-text/unsupported clipboard payloads.
-        showToast("Pasting...");
-        return;
+      const u = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+      const a = document.createElement("a"); a.href = u; a.download = `${folder.split("/").pop() || "folder"}.zip`; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+    });
+    $("sheetRenameFolderBtn").addEventListener("click", async () => {
+      const oldF = sheetTargetFolder; closeFolderSheet();
+      const next = await showCozyPopup({ title: "Rename Folder", message: "Enter new folder name:", icon: "✏️", mode: "prompt", defaultValue: oldF, confirmText: "Rename" });
+      if (!next) return;
+      const cleanNew = next.trim().replace(/^\/+|\/+$/g, "").replace(/\/+/g, "/");
+      if (!cleanNew || cleanNew === oldF) return;
+      const oldP = oldF + "/", newP = cleanNew + "/", s = getActiveSlot();
+      for (let i = 0; i < s.fileList.length; i++) {
+        const p = s.fileList[i];
+        if (!p.startsWith(oldP)) continue;
+        const np = newP + p.slice(oldP.length);
+        const c = await ensureFileLoaded(p);
+        files[np] = c; delete files[p];
+        idbSet(getFileKey(s.id, np), c); idbDelete(getFileKey(s.id, p));
+        s.fileList[i] = np;
+        if (activeFile === p) activeFile = np;
       }
-
-      event.preventDefault();
-      pasteInProgress = true;
-      const wasReadOnly = codeEditor.readOnly;
-      codeEditor.readOnly = true;
-      showToast("Pasting 0%...");
-
-      let cursor = codeEditor.selectionStart;
-      const selectionEnd = codeEditor.selectionEnd;
-      let offset = 0;
-      const chunkSize = 8192;
-      let lastProgressUpdate = 0;
-
-      // Replace the current selection with the first chunk, then append each
-      // following chunk at the insertion point. Yield after every chunk.
-      const insertNextChunk = () => {
-        const chunk = clipboardText.slice(offset, offset + chunkSize);
-        if (chunk.length) {
-          const end = offset === 0 ? selectionEnd : cursor;
-          codeEditor.setRangeText(chunk, cursor, end, "end");
-          cursor = codeEditor.selectionStart;
-          offset += chunk.length;
-        }
-
-        const now = Date.now();
-        if (now - lastProgressUpdate > 250 && offset < clipboardText.length) {
-          lastProgressUpdate = now;
-          showToast(`Pasting ${Math.round(offset / clipboardText.length * 100)}%...`);
-        }
-
-        if (offset < clipboardText.length) {
-          setTimeout(insertNextChunk, 0);
-          return;
-        }
-
-        codeEditor.readOnly = wasReadOnly;
-        pasteInProgress = false;
-        // One input event updates the in-memory file and schedules IndexedDB save.
-        codeEditor.dispatchEvent(new Event("input", { bubbles: true }));
-        showToast("Paste complete ✓");
-      };
-
-      setTimeout(insertNextChunk, 0);
+      emptyFolders = emptyFolders.map((f) => f === oldF ? cleanNew : f.startsWith(oldP) ? newP + f.slice(oldP.length) : f);
+      expandedFolders.delete(oldF); expandedFolders.add(cleanNew);
+      persistMeta(); renderFileTree();
     });
 
-    let scrollRaf = null;
-    codeEditor.addEventListener("scroll", () => {
-      if (scrollRaf) return;
-      scrollRaf = requestAnimationFrame(() => {
-        scrollRaf = null;
-        renderVisibleLineNumbers();
-        if (editorStage.classList.contains("hl-on")) {
-          highlightBackdrop.scrollTop = codeEditor.scrollTop;
-          highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
-        }
-      });
-    }, { passive: true });
+    let jszipPromise = null;
+    async function ensureJSZip() {
+      if (typeof window.JSZip !== "undefined") return true;
+      if (!jszipPromise) {
+        jszipPromise = new Promise((resolve) => {
+          const s = document.createElement("script");
+          s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+          s.async = true;
+          s.onload = () => resolve(typeof window.JSZip !== "undefined");
+          s.onerror = () => { jszipPromise = null; resolve(false); };
+          document.head.appendChild(s);
+        });
+      }
+      return await jszipPromise;
+    }
 
     $("saveFileBtn").addEventListener("click", async () => {
+      if (editorMode === "chunk") commitChunkInternal(false);
       const content = await ensureFileLoaded(activeFile);
       const base = activeFile.split("/").pop() || "file.txt";
       const a = document.createElement("a");
       if (typeof content === "string" && content.startsWith("data:")) { a.href = content; a.download = base; a.click(); }
-      else { const u = URL.createObjectURL(new Blob([content || ""], { type: getMimeType(base) })); a.href = u; a.download = base; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+      else {
+        const u = URL.createObjectURL(new Blob([content || ""], { type: getMimeType(base) }));
+        a.href = u; a.download = base; a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      }
       showToast(`Saved ${base}`);
     });
 
-    $("menuCopyAllBtn").addEventListener("click", async () => {
-      waDropdown.classList.add("hidden");
-      try { await navigator.clipboard.writeText(codeEditor.value || ""); }
-      catch (e) { const t = document.createElement("textarea"); t.value = codeEditor.value || ""; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
-      showToast("Copied all code ✓");
-    });
-
-    moreMenuBtn.addEventListener("click", (e) => { e.stopPropagation(); clearSel(); waDropdown.classList.toggle("hidden"); });
-    document.addEventListener("click", (e) => {
-      if (!waDropdown.contains(e.target) && !moreMenuBtn.contains(e.target)) waDropdown.classList.add("hidden");
-      if (!$("fileAreaContextMenu").contains(e.target)) $("fileAreaContextMenu").classList.add("hidden");
-    });
-    $("menuPrivacyBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("privacyModalOverlay").classList.remove("hidden"); });
-    $("closePrivacyTopBtn").onclick = $("closePrivacyBottomBtn").onclick = () => $("privacyModalOverlay").classList.add("hidden");
-    $("menuFullscreenBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); document.body.classList.add("app-fullscreen"); $("exitFullscreenBtn").classList.remove("hidden"); });
-    $("exitFullscreenBtn").addEventListener("click", () => { document.body.classList.remove("app-fullscreen"); $("exitFullscreenBtn").classList.add("hidden"); });
-    $("menuSymbolBarBtn").addEventListener("click", () => { const h = symbolBar.classList.toggle("hidden"); $("symbolBarState").textContent = h ? "OFF" : "ON"; $("symbolBarState").classList.toggle("on", !h); waDropdown.classList.add("hidden"); });
-    symbolBar.addEventListener("click", (e) => {
-      const b = e.target.closest(".sym-key"); if (!b) return;
-      const t = b.getAttribute("data-insert") || "", st = codeEditor.selectionStart, en = codeEditor.selectionEnd;
-      codeEditor.value = codeEditor.value.slice(0, st) + t + codeEditor.value.slice(en);
-      codeEditor.selectionStart = codeEditor.selectionEnd = st + t.length; codeEditor.focus();
-      files[activeFile] = codeEditor.value; scheduleFileSave(getActiveSlot().id, activeFile, codeEditor.value);
-    });
-    $("menuWordWrapBtn").addEventListener("click", () => {
-      const w = codeEditor.classList.toggle("word-wrap"); highlightBackdrop.classList.toggle("word-wrap", w);
-      $("wordWrapState").textContent = w ? "ON" : "OFF"; $("wordWrapState").classList.toggle("on", w);
-      lineNumbers.classList.toggle("hidden", w); waDropdown.classList.add("hidden");
-    });
-
-    $("menuDeleteLinesBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("findBar").classList.add("hidden"); $("rangeBar").classList.add("hidden"); $("deleteLinesBar").classList.remove("hidden"); $("lineFromInput").focus(); });
-    $("closeDeleteLinesBtn").addEventListener("click", () => $("deleteLinesBar").classList.add("hidden"));
-    $("applyDeleteLinesBtn").addEventListener("click", () => {
-      const lines = (codeEditor.value || "").split("\n");
-      const fromLn = parseInt($("lineFromInput").value, 10);
-      const toLn = parseInt($("lineToInput").value || fromLn, 10);
-      if (!fromLn || !toLn || fromLn < 1 || toLn < fromLn || fromLn > lines.length) return showToast("Invalid line range");
-      const end = Math.min(toLn, lines.length);
-      lines.splice(fromLn - 1, end - fromLn + 1);
-      codeEditor.value = lines.join("\n"); files[activeFile] = codeEditor.value;
-      scheduleFileSave(getActiveSlot().id, activeFile, codeEditor.value); updateLineNumbers(true);
-      $("deleteLinesBar").classList.add("hidden"); showToast(`Deleted lines ${fromLn}–${end}`);
-    });
-
-    let findMatches = [], findIdx = -1, repAll = false;
-    function runFind() {
-      const q = $("findInput").value, txt = codeEditor.value || ""; findMatches = [];
-      if (q) { const lt = txt.toLowerCase(), lq = q.toLowerCase(); let p = 0; while ((p = lt.indexOf(lq, p)) !== -1) { findMatches.push(p); p += lq.length; } }
-      findIdx = findMatches.length ? 0 : -1;
-      $("findCount").textContent = findMatches.length ? `${findIdx + 1}/${findMatches.length}` : "0/0";
-      editorStage.classList.toggle("hl-on", findMatches.length > 0 && findMatches.length <= 200);
-      if (findMatches.length > 0 && findMatches.length <= 200) {
-        let html = "", cur = 0;
-        for (let i = 0; i < findMatches.length; i++) {
-          const pos = findMatches[i];
-          html += escapeHtml(txt.slice(cur, pos)) + `<mark class="${i === findIdx ? "hl-active" : "hl-match"}">${escapeHtml(txt.slice(pos, pos + q.length))}</mark>`;
-          cur = pos + q.length;
-        }
-        highlightBackdrop.innerHTML = html + escapeHtml(txt.slice(cur));
-      } else highlightBackdrop.innerHTML = "";
-    }
-    $("menuFindBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("deleteLinesBar").classList.add("hidden"); $("rangeBar").classList.add("hidden"); $("findBar").classList.remove("hidden"); $("findInput").focus(); });
-    $("closeFindBtn").addEventListener("click", () => { $("findBar").classList.add("hidden"); editorStage.classList.remove("hl-on"); highlightBackdrop.innerHTML = ""; });
-    $("findInput").addEventListener("input", runFind);
-    $("findNextBtn").addEventListener("click", () => { if (findMatches.length) { findIdx = (findIdx + 1) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; } });
-    $("findPrevBtn").addEventListener("click", () => { if (findMatches.length) { findIdx = (findIdx - 1 + findMatches.length) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; } });
-    $("replaceAllToggleBtn").addEventListener("click", (e) => { repAll = !repAll; e.currentTarget.classList.toggle("active", repAll); });
-    $("toggleReplaceRowBtn").addEventListener("click", () => $("replaceRow").classList.toggle("hidden"));
-    $("executeReplaceBtn").addEventListener("click", () => {
-      const q = $("findInput").value, r = $("replaceInput").value;
-      if (!q || !findMatches.length) return;
-      codeEditor.value = repAll ? codeEditor.value.split(q).join(r) : codeEditor.value.slice(0, findMatches[findIdx]) + r + codeEditor.value.slice(findMatches[findIdx] + q.length);
-      files[activeFile] = codeEditor.value; scheduleFileSave(getActiveSlot().id, activeFile, codeEditor.value); runFind();
-    });
-
-    $("menuDeleteRangeBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("findBar").classList.add("hidden"); $("deleteLinesBar").classList.add("hidden"); $("rangeBar").classList.remove("hidden"); $("rangeStartInput").focus(); });
-    $("closeRangeBtn").addEventListener("click", () => $("rangeBar").classList.add("hidden"));
-    $("rangeNextStepBtn").addEventListener("click", () => { $("rangeEndRow").classList.remove("hidden"); $("rangeEndInput").focus(); });
-    $("executeRangeDeleteBtn").addEventListener("click", () => {
-      const sQ = $("rangeStartInput").value, eQ = $("rangeEndInput").value;
-      const s = codeEditor.value.indexOf(sQ); if (s === -1) return showToast("Start text not found");
-      const e = codeEditor.value.indexOf(eQ, s + sQ.length); if (e === -1) return showToast("End text not found");
-      codeEditor.value = codeEditor.value.slice(0, s) + codeEditor.value.slice(e + eQ.length);
-      files[activeFile] = codeEditor.value; scheduleFileSave(getActiveSlot().id, activeFile, codeEditor.value);
-      updateLineNumbers(true); $("rangeBar").classList.add("hidden"); showToast("Deleted text range");
-    });
-
-    function renderQuickTabs() {
-      fileTabsBar.innerHTML = "";
-      for (const p of getActiveFileList().slice(0, 14)) {
-        const b = document.createElement("button");
-        b.className = `file-tab-pill ${p === activeFile ? "active" : ""}`;
-        b.textContent = `${getFileIcon(p)} ${p.split("/").pop()}`;
-        b.onclick = () => openFile(p);
-        fileTabsBar.appendChild(b);
-      }
-    }
-
-    function renderFileTree() {
-      fileTreeEl.innerHTML = "";
-      for (const p of [...getActiveFileList()].sort()) {
-        const row = document.createElement("div");
-        row.className = `tree-row ${p === activeFile ? "active" : ""}`;
-        row.setAttribute("data-swipe-path", p);
-        row.innerHTML = `<div class="tree-left">${isMultiSelectMode ? `<input type="checkbox" class="file-select-checkbox" ${selectedPaths.has(p) ? "checked" : ""} />` : ""}<span>${getFileIcon(p)}</span><span class="file-name">${escapeHtml(p)}</span></div>`;
-        row.onclick = () => {
-          if (isMultiSelectMode) { selectedPaths.has(p) ? selectedPaths.delete(p) : selectedPaths.add(p); $("multiSelectCount").textContent = `${selectedPaths.size} selected`; renderFileTree(); return; }
-          openFile(p); closeMobileSidebar();
-        };
-        fileTreeEl.appendChild(row);
-      }
-      renderQuickTabs(); updateSlotBarUI();
-    }
-
-    function exitMultiSelect(re = true) { isMultiSelectMode = false; selectedPaths.clear(); $("multiSelectBar").classList.add("hidden"); if (re) renderFileTree(); }
-    $("ctxRenameSectionBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); renameCurrentSection(); });
-    $("ctxSelectFilesBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); isMultiSelectMode = true; $("multiSelectBar").classList.remove("hidden"); renderFileTree(); });
-    $("ctxDeleteSectionBtn").addEventListener("click", () => { $("fileAreaContextMenu").classList.add("hidden"); deleteCurrentSection(); });
-    $("ctxCancelBtn").addEventListener("click", () => $("fileAreaContextMenu").classList.add("hidden"));
-    $("cancelMultiSelectBtn").addEventListener("click", () => exitMultiSelect(true));
-    $("deleteSelectedBtn").addEventListener("click", () => {
-      const s = getActiveSlot();
-      for (const p of selectedPaths) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
-      if (!s.fileList.length) { addPathToSlot(s, "index.html"); files["index.html"] = ""; }
-      activeFile = s.fileList.includes(activeFile) ? activeFile : s.fileList[0];
-      exitMultiSelect(false); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true });
-    });
-
-    let gs = null, lp = null;
-    fileTreeEl.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) return; clearSel();
-      const t = e.touches[0], row = e.target.closest(".tree-row");
-      gs = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, row, axis: null, lp: false };
-      clearTimeout(lp);
-      lp = setTimeout(() => {
-        if (gs && !gs.axis) {
-          gs.lp = true; clearSel();
-          $("fileAreaContextMenu").style.left = `${Math.min(t.clientX, window.innerWidth - 200)}px`;
-          $("fileAreaContextMenu").style.top = `${Math.min(t.clientY, window.innerHeight - 190)}px`;
-          $("fileAreaContextMenu").classList.remove("hidden");
-        }
-      }, 480);
-    }, { passive: true });
-    fileTreeEl.addEventListener("touchmove", (e) => {
-      if (!gs || e.touches.length !== 1) return;
-      const t = e.touches[0]; gs.lx = t.clientX; gs.ly = t.clientY;
-      const dx = gs.lx - gs.x, dy = gs.ly - gs.y;
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(lp);
-      if (!gs.axis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) gs.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (gs.axis === "x" && !gs.lp && dx < 0 && gs.row) { gs.row.style.transform = `translateX(${Math.max(dx, -110)}px)`; gs.row.classList.add("swipe-deleting"); }
-    }, { passive: true });
-    fileTreeEl.addEventListener("touchend", () => {
-      clearTimeout(lp); if (!gs) return;
-      const st = gs; gs = null;
-      if (st.row) { st.row.style.transform = ""; st.row.classList.remove("swipe-deleting"); }
-      if (st.lp || st.axis !== "x") return;
-      const dx = st.lx - st.x;
-      if (dx < -62 && st.row) {
-        const p = st.row.getAttribute("data-swipe-path"), s = getActiveSlot();
-        delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p));
-        if (!s.fileList.length) { addPathToSlot(s, "index.html"); files["index.html"] = ""; }
-        activeFile = s.fileList.includes(activeFile) ? activeFile : s.fileList[0];
-        renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true }); showToast(`Deleted ${p.split("/").pop()}`);
-      } else if (dx > 62) switchWorkspaceSlot(currentSlotIndex + 1, true);
-    });
-
-    $("newFileBtn").addEventListener("click", async () => {
-      const n = await showCozyPopup({ title: "New File", message: "Enter file name:", icon: "📄", mode: "prompt", defaultValue: "page.html", confirmText: "Create" });
-      if (!n) return; const c = n.trim().replace(/^\/+/, ""), s = getActiveSlot();
-      addPathToSlot(s, c); files[c] = ""; idbSet(getFileKey(s.id, c), ""); openFile(c, { syncTree: true, persistMetaNow: true }); closeMobileSidebar();
-    });
-    $("newFolderBtn").addEventListener("click", async () => {
-      const n = await showCozyPopup({ title: "New Folder", message: "Enter folder name:", icon: "📁", mode: "prompt", defaultValue: "assets", confirmText: "Create" });
-      if (n && !emptyFolders.includes(n.trim())) { emptyFolders.push(n.trim()); persistMeta(); renderFileTree(); }
-    });
-    $("resetBtn").addEventListener("click", async () => {
-      if (!(await showCozyPopup({ title: "Reset Section?", message: "Clear files in this section?", icon: "🧹", tone: "danger", mode: "confirm", confirmText: "Reset" }))) return;
-      const s = getActiveSlot(); for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
-      s.fileList = ["index.html", "style.css", "script.js"]; files = { "index.html": "", "style.css": "", "script.js": "" };
-      for (const p of s.fileList) idbSet(getFileKey(s.id, p), "");
-      openFile("index.html", { syncTree: true, persistMetaNow: true });
-    });
-    $("rootImportZipBtn").addEventListener("click", () => $("zipInput").click());
-    $("rootUploadBtn").addEventListener("click", () => $("assetUploadInput").click());
     $("zipInput").addEventListener("change", async (e) => {
-      const f = e.target.files[0]; if (!f || !window.JSZip) return;
-      const zip = await JSZip.loadAsync(f), s = getActiveSlot();
-      const entries = []; zip.forEach((r, en) => { if (!en.dir && !r.startsWith("__MACOSX/")) entries.push([r, en]); });
-      for (const [r, en] of entries) {
-        const val = isTextFile(r) ? await en.async("string") : `data:${getMimeType(r)};base64,${await en.async("base64")}`;
-        if (isTextFile(r)) files[r] = val; addPathToSlot(s, r); idbSet(getFileKey(s.id, r), val);
-      }
-      renderFileTree(); openFile(findEntryHtml() || s.fileList[0], { syncTree: false, persistMetaNow: true }); closeMobileSidebar(); e.target.value = "";
-    });
-    $("assetUploadInput").addEventListener("change", async (e) => {
-      const s = getActiveSlot();
-      for (const f of Array.from(e.target.files || [])) {
-        const val = isTextFile(f.name) ? await f.text() : await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
-        files[f.name] = val; addPathToSlot(s, f.name); idbSet(getFileKey(s.id, f.name), val);
-      }
-      renderFileTree(); persistMeta(); e.target.value = "";
-    });
-    $("menuSaveZipBtn").addEventListener("click", async () => {
-      waDropdown.classList.add("hidden"); if (!window.JSZip) return;
-      const zip = new JSZip();
-      for (const p of getActiveFileList()) { const c = await ensureFileLoaded(p); if (typeof c === "string" && c.startsWith("data:")) zip.file(p, c.split(",")[1], { base64: true }); else zip.file(p, c); }
-      const url = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
-      const a = document.createElement("a"); a.href = url; a.download = `${getSlotName(currentSlotIndex).replace(/\s+/g, "_")}.zip`; a.click();
+      const f = e.target.files[0]; const targetFolder = pendingUploadFolder; pendingUploadFolder = "";
+      if (!f || !(await ensureJSZip())) { e.target.value = ""; return; }
+      try {
+        showToast("Importing ZIP...");
+        const zip = await JSZip.loadAsync(f);
+        const validPaths = [];
+        zip.forEach((rel, entry) => {
+          const norm = rel.replace(/\\/g, "/").replace(/^\/+/, "");
+          if (!norm || norm.startsWith("__MACOSX/") || norm.endsWith(".DS_Store") || entry.dir) return;
+          validPaths.push(norm);
+        });
+        if (!validPaths.length) return;
+        let common = "";
+        const fp = validPaths[0].split("/");
+        if (fp.length > 1 && validPaths.every((p) => p.startsWith(fp[0] + "/"))) common = fp[0] + "/";
+        const pre = targetFolder ? `${targetFolder}/` : "";
+        const s = getActiveSlot();
+        for (const fullP of validPaths) {
+          const clean = common ? fullP.slice(common.length) : fullP;
+          if (!clean) continue;
+          const dest = pre + clean;
+          const val = isTextFile(clean)
+            ? normalizeNewlines(await zip.file(fullP).async("string"))
+            : `data:${getMimeType(clean)};base64,${await zip.file(fullP).async("base64")}`;
+          if (isTextFile(clean)) files[dest] = val;
+          addPathToSlot(s, dest);
+          idbSet(getFileKey(s.id, dest), val);
+          expandParentsOf(dest);
+        }
+        renderFileTree();
+        const entry = findEntryHtml(targetFolder) || s.fileList[0];
+        openFile(entry, { syncTree: false, persistMetaNow: true });
+        closeMobileSidebar();
+        showToast(`Loaded ${validPaths.length} files ✓`);
+      } finally { e.target.value = ""; }
     });
 
-    $("runBtn").addEventListener("click", async () => {
-      const entry = activeFile.endsWith(".html") ? activeFile : findEntryHtml();
-      if (!entry) return showToast("No HTML file found");
-      for (const u of activeBlobUrls) URL.revokeObjectURL(u); activeBlobUrls = [];
-      let html = await ensureFileLoaded(entry);
-      const map = {};
-      for (const p of getActiveFileList()) {
-        if (p.endsWith(".html")) continue;
-        const c = await ensureFileLoaded(p);
-        map[p] = (typeof c === "string" && c.startsWith("data:")) ? c : URL.createObjectURL(new Blob([c], { type: getMimeType(p) }));
-        if (!map[p].startsWith("data:")) activeBlobUrls.push(map[p]);
+    $("assetUploadInput").addEventListener("change", async (e) => {
+      const list = Array.from(e.target.files || []);
+      const targetFolder = pendingUploadFolder; pendingUploadFolder = "";
+      if (!list.length) return;
+      const pre = targetFolder ? `${targetFolder}/` : "";
+      const s = getActiveSlot();
+      let lastPath = "";
+      for (const f of list) {
+        const dest = pre + f.name;
+        const val = isTextFile(f.name)
+          ? normalizeNewlines(await f.text())
+          : await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+        files[dest] = val;
+        addPathToSlot(s, dest);
+        idbSet(getFileKey(s.id, dest), val);
+        expandParentsOf(dest);
+        lastPath = dest;
       }
-      html = html.replace(/\b(src|href)=["']([^"']+)["']/gi, (m, a, u) => map[u] ? `${a}="${map[u]}"` : m);
-      $("previewTitle").textContent = entry; $("previewFrame").srcdoc = html; $("previewModal").classList.remove("hidden");
+      renderFileTree();
+      if (lastPath) openFile(lastPath, { syncTree: false, persistMetaNow: true });
+      closeMobileSidebar();
+      showToast(`Uploaded ${list.length} file${list.length > 1 ? "s" : ""} ✓`);
+      e.target.value = "";
     });
-    $("closePreviewBtn").addEventListener("click", () => { $("previewModal").classList.add("hidden"); $("previewFrame").srcdoc = ""; });
-    $("reloadPreviewBtn").addEventListener("click", () => $("runBtn").click());
+
+    $("menuSaveZipBtn").addEventListener("click", async () => {
+      waDropdown.classList.add("hidden");
+      if (editorMode === "chunk") commitChunkInternal(false);
+      if (!(await ensureJSZip())) return;
+      const zip = new JSZip();
+      for (const p of getActiveFileList()) {
+        const c = await ensureFileLoaded(p);
+        if (typeof c === "string" && c.startsWith("data:")) zip.file(p, c.split(",")[1], { base64: true });
+        else zip.file(p, c);
+      }
+      for (const f of emptyFolders) zip.folder(f);
+      const u = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+      const a = document.createElement("a");
+      a.href = u; a.download = `${getSlotName(currentSlotIndex).replace(/\s+/g, "_")}.zip`; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+    });
+
+    // =========================================================================
+    // FULL VFS LIVE RUNNER & CONSOLE
+    // =========================================================================
+    function resolvePath(baseFile, targetPath) {
+      if (!targetPath) return null;
+      const trimmed = targetPath.trim();
+      if (/^(https?:|data:|blob:|#|mailto:|tel:|javascript:)/i.test(trimmed)) return null;
+      const clean = trimmed.split("?")[0].split("#")[0].replace(/\\/g, "/");
+      if (!clean) return null;
+      const bp = baseFile.split("/"); bp.pop();
+      const work = clean.startsWith("/") ? [] : bp;
+      for (const p of clean.replace(/^\/+/, "").split("/")) {
+        if (!p || p === ".") continue;
+        if (p === "..") { if (work.length > 0) work.pop(); }
+        else work.push(p);
+      }
+      return work.join("/");
+    }
+
+    function lookupAssetUrl(resolved, map) {
+      if (!resolved) return null;
+      if (map[resolved]) return map[resolved];
+      const lower = resolved.toLowerCase();
+      const exact = Object.keys(map).find((k) => k.toLowerCase() === lower);
+      if (exact) return map[exact];
+      const base = lower.split("/").pop();
+      const fb = base && Object.keys(map).find((k) => k.toLowerCase().split("/").pop() === base);
+      return fb ? map[fb] : null;
+    }
+
+    function toSafeDataUrl(content, path) {
+      if (typeof content === "string" && content.startsWith("data:")) return content;
+      const mime = getMimeType(path);
+      try {
+        const bytes = new TextEncoder().encode(String(content || ""));
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return `data:${mime};base64,${btoa(bin)}`;
+      } catch (e) { return `data:${mime};charset=utf-8,${encodeURIComponent(String(content || ""))}`; }
+    }
+
+    function rewriteCss(cssText, cssPath, map) {
+      return cssText
+        .replace(/url\(\s*(['"]?)([^'"()]+)\1\s*\)/gi, (m, q, raw) => { const u = lookupAssetUrl(resolvePath(cssPath, raw), map); return u ? `url("${u}")` : m; })
+        .replace(/@import\s+(['"])([^'"]+)\1/gi, (m, q, raw) => { const u = lookupAssetUrl(resolvePath(cssPath, raw), map); return u ? `@import "${u}"` : m; });
+    }
+
+    async function buildAssetMap(bucket) {
+      const map = {};
+      const list = getActiveFileList();
+      for (const p of list) {
+        const l = p.toLowerCase();
+        if (l.endsWith(".css") || l.endsWith(".html") || l.endsWith(".htm")) continue;
+        const c = await ensureFileLoaded(p);
+        if (isMediaOrImageFile(p)) map[p] = toSafeDataUrl(c, p);
+        else if (typeof c === "string" && c.startsWith("data:")) map[p] = c;
+        else { const u = URL.createObjectURL(new Blob([c], { type: getMimeType(p) })); bucket.push(u); map[p] = u; }
+      }
+      for (const p of list) {
+        if (!p.toLowerCase().endsWith(".css")) continue;
+        const c = await ensureFileLoaded(p);
+        const u = URL.createObjectURL(new Blob([rewriteCss(c, p, map)], { type: "text/css" }));
+        bucket.push(u); map[p] = u;
+      }
+      return map;
+    }
+
+    function compileHtml(htmlPath, htmlContent, map, pagesMap = null, isExt = false) {
+      let out = htmlContent
+        .replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (m, a, css) => `<style${a}>${rewriteCss(css, htmlPath, map)}</style>`)
+        .replace(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi, (m, q, body) => /url\s*\(/i.test(body) ? `style=${q}${rewriteCss(body, htmlPath, map)}${q}` : m)
+        .replace(/\b(src|href|poster|data)\s*=\s*(["'])([^"']+)\2/gi, (m, attr, q, raw) => {
+          const res = resolvePath(htmlPath, raw); if (!res) return m;
+          if (attr.toLowerCase() === "href" && res.toLowerCase().endsWith(".html")) {
+            if (isExt && pagesMap) { const pu = lookupAssetUrl(res, pagesMap); if (pu) return `${attr}=${q}${pu}${q}`; }
+            return m;
+          }
+          const u = lookupAssetUrl(res, map); return u ? `${attr}=${q}${u}${q}` : m;
+        });
+
+      const vfs = JSON.stringify({ baseFile: htmlPath, assets: map, pages: pagesMap || {}, ext: isExt });
+      const hook = `<script>(function(){const V=${vfs};function rM(r,o){if(!r||typeof r!=='string')return null;const t=r.trim();if(/^(https?:|data:|blob:|#|mailto:|tel:|javascript:)/i.test(t))return null;const c=t.split('?')[0].split('#')[0].replace(/\\\\/g,'/');const bp=V.baseFile.split('/');bp.pop();const w=c.startsWith('/')?[]:bp;for(const p of c.replace(/^\\/+/, '').split('/')){if(p&&p!=='.'){if(p==='..')w.pop();else w.push(p);}}const k=w.join('/');if(o[k])return o[k];const l=k.toLowerCase();const e=Object.keys(o).find(x=>x.toLowerCase()===l);if(e)return o[e];const b=l.split('/').pop();const f=b&&Object.keys(o).find(x=>x.toLowerCase().split('/').pop()===b);return f?o[f]:null;}const oF=window.fetch;if(oF)window.fetch=function(i,n){if(typeof i==='string'){const m=rM(i,V.assets);if(m)i=m;}return oF.call(this,i,n);};const oA=window.Audio;if(oA){window.Audio=function(s){return new oA(rM(s,V.assets)||s);};window.Audio.prototype=oA.prototype;}function hS(P){const d=P&&Object.getOwnPropertyDescriptor(P,'src');if(d&&d.set)Object.defineProperty(P,'src',{get:d.get,set:function(v){return d.set.call(this,rM(v,V.assets)||v);},configurable:true});}hS(HTMLImageElement.prototype);hS(HTMLMediaElement.prototype);hS(HTMLScriptElement.prototype);const oSA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){if(typeof v==='string'&&/^(src|href|poster)$/i.test(n)){const m=rM(v,V.assets);if(m)v=m;}return oSA.call(this,n,v);};document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(!h||/^(https?:|mailto:|tel:|#|javascript:|blob:)/i.test(h))return;if(h.split('?')[0].split('#')[0].toLowerCase().endsWith('.html')){if(!V.ext&&parent!==window){e.preventDefault();parent.postMessage({source:'pikaedit-nav',from:V.baseFile,to:h},'*');}else if(V.ext){const pu=rM(h,V.pages);if(pu){e.preventDefault();location.href=pu;}}}});if(!V.ext&&parent!==window){const s=(t,a)=>{try{parent.postMessage({source:'pikaedit-console',type:t,message:Array.from(a).map(x=>x instanceof Error?x.message:typeof x==='object'?JSON.stringify(x):String(x)).join(' ')},'*');}catch(e){}};const l=console.log,w=console.warn,er=console.error;console.log=function(){s('info',arguments);l.apply(console,arguments);};console.warn=function(){s('warn',arguments);w.apply(console,arguments);};console.error=function(){s('error',arguments);er.apply(console,arguments);};window.onerror=function(m,sr,ln){s('error',[m+' (Ln '+ln+')']);};}})();<\/script>`;
+      return /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (m) => m + hook) : hook + out;
+    }
+
+    async function runProject(overrideHtml = null) {
+      if (editorMode === "chunk") commitChunkInternal(false);
+      flushPendingFileSave();
+      logCount = 0; $("consoleBadge").textContent = "0"; $("consoleLogs").innerHTML = "";
+      for (const u of activeBlobUrls) { try { URL.revokeObjectURL(u); } catch (e) {} }
+      activeBlobUrls = [];
+      previewDropdown.classList.add("hidden");
+
+      const target = (overrideHtml && getActiveFileList().includes(overrideHtml) ? overrideHtml : null) || (activeFile.endsWith(".html") ? activeFile : findEntryHtml());
+      if (!target) return showToast("Create an .html file to run");
+      currentPreviewHtmlFile = target;
+      $("previewTitle").textContent = target;
+      const htmlContent = await ensureFileLoaded(target);
+      const map = await buildAssetMap(activeBlobUrls);
+      $("previewFrame").srcdoc = compileHtml(target, htmlContent, map, null, false);
+      $("previewModal").classList.remove("hidden");
+    }
+
+    $("runBtn").addEventListener("click", () => runProject());
+    $("reloadPreviewBtn").addEventListener("click", () => runProject(currentPreviewHtmlFile));
+    $("closePreviewBtn").addEventListener("click", () => {
+      previewDropdown.classList.add("hidden"); exitFS();
+      $("previewModal").classList.add("hidden"); $("previewFrame").srcdoc = "";
+      for (const u of activeBlobUrls) { try { URL.revokeObjectURL(u); } catch (e) {} }
+      activeBlobUrls = [];
+    });
+    $("openBrowserBtn").addEventListener("click", async () => {
+      previewDropdown.classList.add("hidden");
+      const target = currentPreviewHtmlFile || findEntryHtml();
+      if (!target) return;
+      for (const u of browserTabBlobUrls) { try { URL.revokeObjectURL(u); } catch (e) {} }
+      browserTabBlobUrls = [];
+      const map = await buildAssetMap(browserTabBlobUrls);
+      const pagesMap = {};
+      const htmls = getActiveFileList().filter((p) => /\.html?$/i.test(p));
+      for (const h of htmls) {
+        const c = await ensureFileLoaded(h);
+        const u = URL.createObjectURL(new Blob([compileHtml(h, c, map, null, true)], { type: "text/html" }));
+        browserTabBlobUrls.push(u); pagesMap[h] = u;
+      }
+      if (pagesMap[target]) window.open(pagesMap[target], "_blank", "noopener");
+    });
+
+    window.addEventListener("message", (e) => {
+      if (!e.data) return;
+      if (e.data.source === "pikaedit-console") {
+        logCount++; $("consoleBadge").textContent = logCount;
+        const d = document.createElement("div"); d.className = `log-line log-${e.data.type}`; d.textContent = `> ${e.data.message}`;
+        $("consoleLogs").appendChild(d); $("consoleLogs").scrollTop = $("consoleLogs").scrollHeight;
+      } else if (e.data.source === "pikaedit-nav") {
+        const dest = resolvePath(e.data.from, e.data.to);
+        if (dest && getActiveFileList().includes(dest)) runProject(dest);
+      }
+    });
     $("consoleToggleBtn").addEventListener("click", () => $("consolePanel").classList.toggle("hidden"));
     $("clearConsoleBtn").addEventListener("click", () => { logCount = 0; $("consoleBadge").textContent = "0"; $("consoleLogs").innerHTML = ""; });
 
     function closeMobileSidebar() { sidebar.classList.remove("open"); sidebarBackdrop.classList.remove("show"); }
     $("menuBtn").addEventListener("click", () => { clearSel(); sidebar.classList.toggle("open"); sidebarBackdrop.classList.toggle("show"); });
     sidebarBackdrop.addEventListener("click", closeMobileSidebar);
-    $("closeSheetBtn").addEventListener("click", () => $("folderSheetOverlay").classList.add("hidden"));
 
+    // Bootstrap (Non-blocking instant first paint!)
     (async function initWorkspace() {
-      updateSlotBarUI(); renderFileTree();
-      codeEditor.value = DEFAULT_FILES["index.html"];
-      totalLineCount = countLinesFast(codeEditor.value); renderVisibleLineNumbers();
+      updateSlotBarUI();
+      renderFileTree();
+      setDocText(DEFAULT_FILES["index.html"], { resetScroll: true });
 
       const metaV3 = await idbGet(META_KEY_V3, 1800);
       if (metaV3 && Array.isArray(metaV3.slots) && metaV3.slots.length > 0) {
         workspaces = metaV3.slots;
         currentSlotIndex = Math.min(Math.max(0, metaV3.currentSlotIndex || 0), workspaces.length - 1);
         const s = getActiveSlot();
-        files = {}; emptyFolders = [...(s.emptyFolders || [])]; expandedFolders = new Set(s.expandedFolders || []);
+        files = {};
+        emptyFolders = [...(s.emptyFolders || [])];
+        expandedFolders = new Set(s.expandedFolders || []);
         activeFile = s.activeFile && s.fileList.includes(s.activeFile) ? s.activeFile : findEntryHtml() || s.fileList[0];
-        updateSlotBarUI(); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: false });
+        updateSlotBarUI();
+        renderFileTree();
+        openFile(activeFile, { syncTree: false, persistMetaNow: false });
       } else {
         for (const [p, c] of Object.entries(DEFAULT_FILES)) idbSet(getFileKey(workspaces[0].id, p), c);
         persistMeta();
