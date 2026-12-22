@@ -784,43 +784,8 @@
       return list.find((k) => k.toLowerCase() === "index.html") || list.find((k) => k.toLowerCase().endsWith("/index.html")) || list.find((k) => k.toLowerCase().endsWith(".html")) || null;
     }
 
-    // Insert large text in small frames so the browser can keep painting and
-    // processing taps instead of freezing on one huge textarea update.
-    let editorUpdateToken = 0;
-    const EDITOR_CHUNK_SIZE = 32768;
-    function nextEditorFrame() {
-      return new Promise(resolve => requestAnimationFrame(resolve));
-    }
-    async function insertEditorTextSmooth(text, start, end) {
-      const token = ++editorUpdateToken;
-      codeEditor.readOnly = true;
-      codeEditor.setAttribute("aria-busy", "true");
-      try {
-        let cursor = start;
-        if (!text.length) {
-          codeEditor.setRangeText("", start, end, "end");
-        } else {
-          for (let offset = 0; offset < text.length; offset += EDITOR_CHUNK_SIZE) {
-            if (token !== editorUpdateToken) return false;
-            const chunk = text.slice(offset, offset + EDITOR_CHUNK_SIZE);
-            const replaceEnd = offset === 0 ? end : cursor;
-            codeEditor.setRangeText(chunk, cursor, replaceEnd, "end");
-            cursor += chunk.length;
-            if (offset + EDITOR_CHUNK_SIZE < text.length) await nextEditorFrame();
-          }
-        }
-        if (token !== editorUpdateToken) return false;
-        codeEditor.dispatchEvent(new Event("input", { bubbles: true }));
-        return true;
-      } finally {
-        if (token === editorUpdateToken) {
-          codeEditor.readOnly = false;
-          codeEditor.removeAttribute("aria-busy");
-        }
-      }
-    }
-
     async function openFile(fileName, { syncTree = true, persistMetaNow = false } = {}) {
+      if (isChunkPasting) { showToast("Wait for paste to finish"); return; }
       const slot = getActiveSlot();
       if (!slot.fileList.includes(fileName)) return;
       const reqId = ++openRequestId;
@@ -833,12 +798,10 @@
 
       $("assetAudio").pause(); $("assetAudio").src = "";
       if (typeof content === "string" && content.startsWith("data:image/")) {
-        ++editorUpdateToken;
         codeEditor.classList.add("hidden"); lineNumbers.classList.add("hidden"); editorStage.classList.remove("hl-on");
         $("assetPreviewBox").classList.remove("hidden"); $("assetImage").classList.remove("hidden"); $("assetAudio").classList.add("hidden");
         $("assetImage").src = content; $("assetInfo").textContent = fileName;
       } else if (typeof content === "string" && content.startsWith("data:audio/")) {
-        ++editorUpdateToken;
         codeEditor.classList.add("hidden"); lineNumbers.classList.add("hidden"); editorStage.classList.remove("hl-on");
         $("assetPreviewBox").classList.remove("hidden"); $("assetImage").classList.add("hidden"); $("assetAudio").classList.remove("hidden");
         $("assetAudio").src = content; $("assetInfo").textContent = fileName;
@@ -846,10 +809,7 @@
         $("assetPreviewBox").classList.add("hidden"); codeEditor.classList.remove("hidden");
         lineNumbers.classList.toggle("hidden", codeEditor.classList.contains("word-wrap"));
         const nextVal = content || "";
-        if (codeEditor.value !== nextVal) {
-          const done = await insertEditorTextSmooth(nextVal, 0, codeEditor.value.length);
-          if (!done || reqId !== openRequestId) return;
-        }
+        if (codeEditor.value !== nextVal) codeEditor.value = nextVal;
         codeEditor.scrollTop = 0;
         totalLineCount = countLinesFast(nextVal);
         renderVisibleLineNumbers();
@@ -857,7 +817,11 @@
     }
 
     let lineTimer = null;
+    let isChunkPasting = false;
+    let pasteRunId = 0;
+
     codeEditor.addEventListener("input", () => {
+      // The large paste path emits one input event after insertion is complete.
       const s = getActiveSlot();
       const val = codeEditor.value;
       files[activeFile] = val;
@@ -866,16 +830,60 @@
       lineTimer = setTimeout(() => updateLineNumbers(), 220);
     });
 
+    // Insert large clipboard payloads in small frames so the browser can keep
+    // painting and processing taps instead of freezing for one giant insertion.
     codeEditor.addEventListener("paste", (event) => {
       const pastedText = event.clipboardData?.getData("text/plain");
       if (typeof pastedText !== "string" || !pastedText.length) return;
       event.preventDefault();
+
+      if (isChunkPasting) {
+        showToast("A paste is already in progress");
+        return;
+      }
+
       const start = codeEditor.selectionStart;
       const end = codeEditor.selectionEnd;
-      showToast(pastedText.length > EDITOR_CHUNK_SIZE ? "Loading large paste…" : "Pasting…");
-      insertEditorTextSmooth(pastedText, start, end).then(done => {
-        if (done) showToast("Paste complete");
-      });
+      const runId = ++pasteRunId;
+      const chunkSize = 12 * 1024;
+      let offset = 0;
+      isChunkPasting = true;
+      codeEditor.readOnly = true;
+      showToast("Pasting… 0%");
+
+      const insertNextChunk = () => {
+        if (runId !== pasteRunId) return;
+        const chunk = pastedText.slice(offset, offset + chunkSize);
+        if (chunk) {
+          if (offset === 0) {
+            codeEditor.setRangeText(chunk, start, end, "end");
+          } else {
+            const at = start + offset;
+            codeEditor.setRangeText(chunk, at, at, "end");
+          }
+          offset += chunk.length;
+        }
+
+        if (offset === pastedText.length || offset % (chunkSize * 4) === 0) {
+          const percent = Math.min(100, Math.round(offset / pastedText.length * 100));
+          showToast(`Pasting… ${percent}%`);
+        }
+
+        if (offset < pastedText.length) {
+          requestAnimationFrame(insertNextChunk);
+          return;
+        }
+
+        codeEditor.readOnly = false;
+        codeEditor.focus({ preventScroll: true });
+        const caret = start + pastedText.length;
+        codeEditor.setSelectionRange(caret, caret);
+        isChunkPasting = false;
+        codeEditor.dispatchEvent(new Event("input", { bubbles: true }));
+        updateLineNumbers(true);
+        showToast("Paste complete");
+      };
+      requestAnimationFrame(insertNextChunk);
     });
 
     let scrollRaf = null;
