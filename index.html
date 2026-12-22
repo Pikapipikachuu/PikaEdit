@@ -815,19 +815,35 @@
       }
     }
 
+    // Keep large pastes responsive: read/sync the editor only once after
+    // the browser has finished applying the paste, then update line numbers.
     let lineTimer = null;
-    codeEditor.addEventListener("input", () => {
-      const s = getActiveSlot();
-      const val = codeEditor.value;
-      files[activeFile] = val;
-      scheduleFileSave(s.id, activeFile, val);
-      clearTimeout(lineTimer);
-      lineTimer = setTimeout(() => updateLineNumbers(), 220);
-    });
+    let editorSyncTimer = null;
+    let pasteInProgress = false;
 
     codeEditor.addEventListener("paste", () => {
+      pasteInProgress = true;
       showToast("Pasting...");
-      });
+      clearTimeout(editorSyncTimer);
+      clearTimeout(lineTimer);
+    });
+
+    codeEditor.addEventListener("input", () => {
+      clearTimeout(editorSyncTimer);
+      clearTimeout(lineTimer);
+
+      // Debounce the full editor snapshot. This avoids repeatedly copying
+      // large text buffers while the user is typing or a paste is settling.
+      const syncDelay = pasteInProgress ? 500 : 180;
+      editorSyncTimer = setTimeout(() => {
+        const slot = getActiveSlot();
+        const value = codeEditor.value;
+        files[activeFile] = value;
+        scheduleFileSave(slot.id, activeFile, value);
+        pasteInProgress = false;
+        updateLineNumbers();
+      }, syncDelay);
+    });
 
     let scrollRaf = null;
     codeEditor.addEventListener("scroll", () => {
