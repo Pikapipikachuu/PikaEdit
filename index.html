@@ -785,7 +785,6 @@
     }
 
     async function openFile(fileName, { syncTree = true, persistMetaNow = false } = {}) {
-      if (isChunkPasting) { showToast("Wait for paste to finish"); return; }
       const slot = getActiveSlot();
       if (!slot.fileList.includes(fileName)) return;
       const reqId = ++openRequestId;
@@ -817,11 +816,7 @@
     }
 
     let lineTimer = null;
-    let isChunkPasting = false;
-    let pasteRunId = 0;
-
     codeEditor.addEventListener("input", () => {
-      // The large paste path emits one input event after insertion is complete.
       const s = getActiveSlot();
       const val = codeEditor.value;
       files[activeFile] = val;
@@ -830,60 +825,64 @@
       lineTimer = setTimeout(() => updateLineNumbers(), 220);
     });
 
-    // Insert large clipboard payloads in small frames so the browser can keep
-    // painting and processing taps instead of freezing for one giant insertion.
+    // Insert large clipboard payloads in small slices so the main thread can
+    // paint and process taps between slices (important on mobile browsers).
+    let pasteInProgress = false;
     codeEditor.addEventListener("paste", (event) => {
-      const pastedText = event.clipboardData?.getData("text/plain");
-      if (typeof pastedText !== "string" || !pastedText.length) return;
-      event.preventDefault();
-
-      if (isChunkPasting) {
-        showToast("A paste is already in progress");
+      if (pasteInProgress) {
+        event.preventDefault();
         return;
       }
 
-      const start = codeEditor.selectionStart;
-      const end = codeEditor.selectionEnd;
-      const runId = ++pasteRunId;
-      const chunkSize = 12 * 1024;
-      let offset = 0;
-      isChunkPasting = true;
-      codeEditor.readOnly = true;
-      showToast("Pasting… 0%");
+      const clipboardText = event.clipboardData?.getData("text/plain");
+      if (typeof clipboardText !== "string" || clipboardText.length === 0) {
+        // Let the browser handle non-text/unsupported clipboard payloads.
+        showToast("Pasting...");
+        return;
+      }
 
+      event.preventDefault();
+      pasteInProgress = true;
+      const wasReadOnly = codeEditor.readOnly;
+      codeEditor.readOnly = true;
+      showToast("Pasting 0%...");
+
+      let cursor = codeEditor.selectionStart;
+      const selectionEnd = codeEditor.selectionEnd;
+      let offset = 0;
+      const chunkSize = 8192;
+      let lastProgressUpdate = 0;
+
+      // Replace the current selection with the first chunk, then append each
+      // following chunk at the insertion point. Yield after every chunk.
       const insertNextChunk = () => {
-        if (runId !== pasteRunId) return;
-        const chunk = pastedText.slice(offset, offset + chunkSize);
-        if (chunk) {
-          if (offset === 0) {
-            codeEditor.setRangeText(chunk, start, end, "end");
-          } else {
-            const at = start + offset;
-            codeEditor.setRangeText(chunk, at, at, "end");
-          }
+        const chunk = clipboardText.slice(offset, offset + chunkSize);
+        if (chunk.length) {
+          const end = offset === 0 ? selectionEnd : cursor;
+          codeEditor.setRangeText(chunk, cursor, end, "end");
+          cursor = codeEditor.selectionStart;
           offset += chunk.length;
         }
 
-        if (offset === pastedText.length || offset % (chunkSize * 4) === 0) {
-          const percent = Math.min(100, Math.round(offset / pastedText.length * 100));
-          showToast(`Pasting… ${percent}%`);
+        const now = Date.now();
+        if (now - lastProgressUpdate > 250 && offset < clipboardText.length) {
+          lastProgressUpdate = now;
+          showToast(`Pasting ${Math.round(offset / clipboardText.length * 100)}%...`);
         }
 
-        if (offset < pastedText.length) {
-          requestAnimationFrame(insertNextChunk);
+        if (offset < clipboardText.length) {
+          setTimeout(insertNextChunk, 0);
           return;
         }
 
-        codeEditor.readOnly = false;
-        codeEditor.focus({ preventScroll: true });
-        const caret = start + pastedText.length;
-        codeEditor.setSelectionRange(caret, caret);
-        isChunkPasting = false;
+        codeEditor.readOnly = wasReadOnly;
+        pasteInProgress = false;
+        // One input event updates the in-memory file and schedules IndexedDB save.
         codeEditor.dispatchEvent(new Event("input", { bubbles: true }));
-        updateLineNumbers(true);
-        showToast("Paste complete");
+        showToast("Paste complete ✓");
       };
-      requestAnimationFrame(insertNextChunk);
+
+      setTimeout(insertNextChunk, 0);
     });
 
     let scrollRaf = null;
