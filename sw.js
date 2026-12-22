@@ -1,4 +1,4 @@
-const CACHE_NAME = "pikaedit-cache-v18";
+const CACHE_NAME = "pikaedit-cache-v19";
 const LOCAL_ASSETS = [
   "./",
   "./index.html",
