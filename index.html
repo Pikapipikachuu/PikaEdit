@@ -222,7 +222,7 @@
     }
 
     /* Native selection handles ONLY inside editable code textareas, inputs & privacy policy body */
-    .code-editor, .chunk-textarea, input, .privacy-modal-body {
+    .code-editor, .chunk-textarea, input, textarea.compact-search-input, .privacy-modal-body {
       user-select: text;
       -webkit-user-select: text;
       -webkit-touch-callout: default;
@@ -518,6 +518,11 @@
       font-family: var(--font-code); font-size: 12px; outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
+    /* Multi-line textarea styling for Find & Replace so pasted blocks stay readable with exact newlines */
+    textarea.compact-search-input {
+      padding: 6px 10px; line-height: 18px; resize: none;
+      overflow-x: auto; overflow-y: auto; white-space: pre;
+    }
     .compact-search-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
@@ -735,6 +740,10 @@
     .v-row.v-row-sel-edge .v-ln { background: var(--bg-elevated); color: var(--accent-bright); font-weight: 700; }
     .v-row.v-row-sel-span .v-ln { background: var(--bg-elevated); color: var(--sky); }
     .v-code { padding: 0 18px 0 12px; font-family: var(--font-code); font-size: 13px; color: var(--text-main); white-space: pre; flex: 1; }
+    .v-code mark.hl-match { background: rgba(151, 209, 164, 0.28); color: inherit; border-radius: 3px; }
+    .v-code mark.hl-active { background: rgba(248, 212, 119, 0.45); color: inherit; border-radius: 3px; }
+    .v-code mark.hl-range-start { background: rgba(196, 181, 253, 0.44); color: inherit; border-radius: 3px; }
+    .v-code mark.hl-range-end { background: rgba(242, 142, 164, 0.45); color: inherit; border-radius: 3px; }
     .v-code mark.hl-range-span { background: rgba(242, 142, 164, 0.22); color: inherit; }
     .v-trunc { color: var(--warn); font-size: 11px; }
 
@@ -1041,10 +1050,10 @@
       </div>
     </div>
 
-    <!-- Find & Replace Strip (Auto-clears on Apply & Close!) -->
+    <!-- Find & Replace Strip (Supports Single & Multi-line Blocks, Auto-clears on Apply & Close!) -->
     <div id="findBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
-        <input type="text" id="findInput" name="pika_find_q" class="compact-search-input" placeholder="Find word..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="search" data-lpignore="true" />
+        <textarea id="findInput" name="pika_find_q" rows="1" class="compact-search-input" placeholder="Find word or block..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" data-lpignore="true"></textarea>
         <span id="findCount" class="match-counter">0/0</span>
         <button id="findPrevBtn" class="strip-btn" title="Previous">↑</button>
         <button id="findNextBtn" class="strip-btn" title="Next">↓</button>
@@ -1053,7 +1062,7 @@
         <button id="closeFindBtn" class="strip-btn danger" title="Close">✕</button>
       </div>
       <div id="replaceRow" class="tool-strip-row hidden">
-        <input type="text" id="replaceInput" name="pika_rep_q" class="compact-search-input" placeholder="Replace with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" data-lpignore="true" />
+        <textarea id="replaceInput" name="pika_rep_q" rows="1" class="compact-search-input" placeholder="Replace with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" data-lpignore="true"></textarea>
         <button id="executeReplaceBtn" class="strip-btn accent">Apply</button>
       </div>
     </div>
@@ -1762,9 +1771,11 @@ resetBtn.addEventListener("click", () => {
     let lpEndLine = -1;
     let lpHoldTimer = null;
     let lpHoldState = null;
+    let lpJustTriggered = false;
     let lpSuppressClickUntil = 0;
     let lpLastTouchTs = 0;
     let findMatches = [];
+    let findMatchLens = [];
     let findIdx = -1;
     let findQueryLen = 0;
     let repAll = false;
@@ -2000,9 +2011,14 @@ resetBtn.addEventListener("click", () => {
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= offset) lo = mid; else hi = mid - 1; }
       return { line: lo, col: offset - lineStarts[lo] };
     }
-    function firstMatchIndexAtOrAfter(arr, minOffset, itemLen) {
+    function firstMatchIndexAtOrAfter(arr, minOffset, itemLen, lenArr = null) {
       let lo = 0, hi = arr.length;
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid] + itemLen <= minOffset) lo = mid + 1; else hi = mid; }
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        const ml = lenArr ? (lenArr[mid] || itemLen) : itemLen;
+        if (arr[mid] + ml <= minOffset) lo = mid + 1;
+        else hi = mid;
+      }
       return lo;
     }
 
@@ -2089,7 +2105,8 @@ virtualScroller.addEventListener("scroll", () => {
 
       if (activeToolMode === "find" && findQueryLen > 0 && findMatches.length > 0 && findMatches.length <= 250) {
         for (let i = 0; i < findMatches.length; i++) {
-          segs.push({ s: findMatches[i], e: findMatches[i] + findQueryLen, c: i === findIdx ? "hl-active" : "hl-match" });
+          const ml = findMatchLens[i] || findQueryLen;
+          segs.push({ s: findMatches[i], e: findMatches[i] + ml, c: i === findIdx ? "hl-active" : "hl-match" });
         }
       } else if (activeToolMode === "range") {
         const sQ = $("rangeStartInput").value;
@@ -2175,10 +2192,15 @@ virtualScroller.addEventListener("scroll", () => {
       const segs = [];
 
       if (activeToolMode === "find" && findQueryLen > 0 && findMatches.length > 0) {
-        let i = firstMatchIndexAtOrAfter(findMatches, lineGlobalStart, findQueryLen);
+        let i = firstMatchIndexAtOrAfter(findMatches, lineGlobalStart, findQueryLen, findMatchLens);
         while (i < findMatches.length && findMatches[i] < lineGlobalEnd) {
           const ms = findMatches[i];
-          segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, ms + findQueryLen - lineGlobalStart), c: i === findIdx ? "hl-active" : "hl-match", pri: i === findIdx ? 3 : 1 });
+          const ml = findMatchLens[i] || findQueryLen;
+          const s = Math.max(0, ms - lineGlobalStart);
+          const e = Math.min(len, ms + ml - lineGlobalStart);
+          if (e > s) {
+            segs.push({ s, e, c: i === findIdx ? "hl-active" : "hl-match", pri: i === findIdx ? 3 : 1 });
+          }
           i++;
         }
       } else if (activeToolMode === "range") {
@@ -2325,7 +2347,7 @@ virtualScroller.addEventListener("scroll", () => {
       }
       const { a, b } = getTouchRangeBounds();
       $("touchRangeInfo").textContent = lpEndLine < 0
-        ? `Ln ${a + 1} · Hold/tap 2nd`
+        ? `Ln ${a + 1} · Hold 1s on 2nd`
         : `Ln ${a + 1}–${b + 1} (${b - a + 1} ln)`;
       bar.classList.remove("hidden");
       if (editorMode === "virtual") renderVirtualRows();
@@ -2334,6 +2356,7 @@ virtualScroller.addEventListener("scroll", () => {
     function clearTouchRange(reRender = true) {
       clearTimeout(lpHoldTimer);
       lpHoldState = null;
+      lpJustTriggered = false;
       lpStartLine = -1;
       lpEndLine = -1;
       $("touchRangeBar").classList.add("hidden");
@@ -2354,7 +2377,7 @@ virtualScroller.addEventListener("scroll", () => {
         hideAllToolBars(true);
         lpStartLine = ln;
         lpEndLine = -1;
-        showToast(`Ln ${ln + 1} selected · Hold/tap 2nd`);
+        showToast(`Ln ${ln + 1} selected · Hold 1s on 2nd`);
       } else {
         if (ln < lpStartLine) { lpEndLine = lpStartLine; lpStartLine = ln; }
         else { lpEndLine = ln; }
@@ -2364,16 +2387,19 @@ virtualScroller.addEventListener("scroll", () => {
       updateTouchRangeBar();
     }
 
+    /* Require a full 1-second press for BOTH first and second (or toggle/unselect) lines */
     function startVirtualHold(ln, x, y) {
       clearTimeout(lpHoldTimer);
+      lpJustTriggered = false;
       lpHoldState = { ln, x, y, moved: false };
       lpHoldTimer = setTimeout(() => {
         if (!lpHoldState || lpHoldState.moved) return;
+        lpJustTriggered = true;
         lpSuppressClickUntil = Date.now() + 500;
         if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
         toggleTouchRangeLine(lpHoldState.ln);
         lpHoldState = null;
-      }, 950);
+      }, 1000);
     }
 
     virtualRows.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -2393,8 +2419,12 @@ virtualScroller.addEventListener("scroll", () => {
         clearTimeout(lpHoldTimer);
       }
     }, { passive: true });
-    virtualRows.addEventListener("touchend", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
-    virtualRows.addEventListener("touchcancel", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+    virtualRows.addEventListener("touchend", () => {
+      clearTimeout(lpHoldTimer);
+      lpHoldState = null;
+      if (lpJustTriggered) { lpSuppressClickUntil = Date.now() + 500; lpJustTriggered = false; }
+    });
+    virtualRows.addEventListener("touchcancel", () => { clearTimeout(lpHoldTimer); lpHoldState = null; lpJustTriggered = false; });
 
     virtualRows.addEventListener("mousedown", (e) => {
       if (Date.now() - lpLastTouchTs < 600 || e.button !== 0) return;
@@ -2410,8 +2440,12 @@ virtualScroller.addEventListener("scroll", () => {
         clearTimeout(lpHoldTimer);
       }
     });
-    virtualRows.addEventListener("mouseup", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
-    virtualRows.addEventListener("mouseleave", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+    virtualRows.addEventListener("mouseup", () => {
+      clearTimeout(lpHoldTimer);
+      lpHoldState = null;
+      if (lpJustTriggered) { lpSuppressClickUntil = Date.now() + 500; lpJustTriggered = false; }
+    });
+    virtualRows.addEventListener("mouseleave", () => { clearTimeout(lpHoldTimer); lpHoldState = null; lpJustTriggered = false; });
 
     $("touchRangeCopyBtn").addEventListener("click", async () => {
       const b = getTouchRangeBounds();
@@ -2465,7 +2499,10 @@ virtualScroller.addEventListener("scroll", () => {
       if (!row) return;
       const ln = parseInt(row.getAttribute("data-ln"), 10);
       if (!Number.isFinite(ln)) return;
-      if (lpStartLine >= 0) { toggleTouchRangeLine(ln); return; }
+      if (lpStartLine >= 0) {
+        showToast("Hold 1s to select/unselect line");
+        return;
+      }
       openChunkEditorAtLine(ln);
     });
     $("virtualEditChunkBtn").addEventListener("click", () => openChunkEditorAtLine(vLastAnchorLine));
@@ -2841,26 +2878,37 @@ virtualScroller.addEventListener("scroll", () => {
       try { el.blur(); } catch (e) {}
       el.value = "";
       el.setAttribute("value", "");
+      if (el.tagName === "TEXTAREA") el.style.height = "";
       requestAnimationFrame(() => {
         if (el.dataset.clearing === "1" && document.activeElement !== el) {
           el.value = "";
           el.setAttribute("value", "");
+          if (el.tagName === "TEXTAREA") el.style.height = "";
         }
       });
       setTimeout(() => {
         if (el.dataset.clearing === "1" && document.activeElement !== el) {
           el.value = "";
           el.setAttribute("value", "");
+          if (el.tagName === "TEXTAREA") el.style.height = "";
           el.dataset.clearing = "0";
         }
       }, 120);
     }
 
-    document.querySelectorAll(".tool-strip-bar input").forEach((inp) => {
+    function autoSizeToolTextarea(el) {
+      if (!el || el.tagName !== "TEXTAREA") return;
+      const val = el.value || "";
+      const lines = countLinesFast(val);
+      el.style.height = lines > 1 ? `${Math.min(76, 14 + lines * 18)}px` : "";
+    }
+
+    document.querySelectorAll(".tool-strip-bar input, .tool-strip-bar textarea").forEach((inp) => {
       inp.addEventListener("focus", () => { inp.dataset.clearing = "0"; });
       inp.addEventListener("input", (e) => {
         if (inp.dataset.clearing === "1") {
           inp.value = "";
+          if (inp.tagName === "TEXTAREA") inp.style.height = "";
           e.stopImmediatePropagation();
         }
       });
@@ -2875,6 +2923,7 @@ virtualScroller.addEventListener("scroll", () => {
       repAll = false;
       $("replaceAllToggleBtn").classList.remove("active");
       findMatches = [];
+      findMatchLens = [];
       findIdx = -1;
       findQueryLen = 0;
     }
@@ -3017,16 +3066,73 @@ virtualScroller.addEventListener("scroll", () => {
       }
     }
 
+    /* Flexible multi-line & whitespace-tolerant fallback matcher (linear, zero-ReDoS) */
+    function buildFlexibleFindRegex(rawQuery) {
+      let cleaned = normalizeNewlines(rawQuery)
+        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .replace(/\u00A0/g, " ");
+      cleaned = cleaned.replace(/^(?:[ \t]*\n)+/, "").replace(/(?:\n[ \t]*)+$/, "");
+      if (!cleaned.trim() || cleaned.length > 20000) return null;
+
+      const lines = cleaned.split("\n");
+      const escapedLines = lines.map((line) => {
+        const trimmed = line.replace(/^[ \t]+|[ \t]+$/g, "");
+        if (!trimmed) return "";
+        return trimmed
+          .split(/[ \t]+/)
+          .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join("[ \\t\\u00A0]+");
+      });
+
+      const pattern = escapedLines.join("[ \\t\\u00A0]*\\n[ \\t\\u00A0]*");
+      if (!pattern) return null;
+      try {
+        return new RegExp(pattern, "gi");
+      } catch (e) {
+        return null;
+      }
+    }
+
     function runFind(resetIdx = true) {
-      const q = $("findInput").value, text = getCurrentDocText() || "";
-      findMatches = []; findQueryLen = q.length;
+      const q = normalizeNewlines($("findInput").value || "");
+      const text = normalizeNewlines(getCurrentDocText() || "");
+      findMatches = [];
+      findMatchLens = [];
+      findQueryLen = q.length;
+
       if (q) {
+        // Pass 1: fast exact case-insensitive substring search
         const lt = text.toLowerCase(), lq = q.toLowerCase();
         let pos = 0;
-        while ((pos = lt.indexOf(lq, pos)) !== -1) { findMatches.push(pos); pos += Math.max(1, lq.length); if (findMatches.length >= 20000) break; }
+        while ((pos = lt.indexOf(lq, pos)) !== -1) {
+          findMatches.push(pos);
+          findMatchLens.push(q.length);
+          pos += Math.max(1, lq.length);
+          if (findMatches.length >= 20000) break;
+        }
+
+        // Pass 2: multi-line / indentation / NBSP / trailing-space tolerant fallback
+        const needsFlexible = /[\n\t\u00A0\u200B-\u200D\uFEFF]/.test(q) || /[ ]{2,}/.test(q) || /^[ ]|[ ]$/.test(q);
+        if (!findMatches.length && needsFlexible) {
+          const rx = buildFlexibleFindRegex(q);
+          if (rx) {
+            let m;
+            try {
+              while ((m = rx.exec(text)) !== null) {
+                if (!m[0].length) { rx.lastIndex++; continue; }
+                findMatches.push(m.index);
+                findMatchLens.push(m[0].length);
+                if (findMatches.length >= 20000) break;
+              }
+            } catch (e) {}
+          }
+        }
       }
-      if (!findMatches.length) { findIdx = -1; $("findCount").textContent = "0/0"; }
-      else {
+
+      if (!findMatches.length) {
+        findIdx = -1;
+        $("findCount").textContent = "0/0";
+      } else {
         if (resetIdx || findIdx < 0 || findIdx >= findMatches.length) findIdx = 0;
         $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`;
         scrollToOffset(findMatches[findIdx]);
@@ -3042,10 +3148,29 @@ virtualScroller.addEventListener("scroll", () => {
       hideAllToolBars(true); activeToolMode = "find";
       $("findInput").dataset.clearing = "0";
       $("replaceInput").dataset.clearing = "0";
+      $("findInput").style.height = "";
+      $("replaceInput").style.height = "";
       $("findBar").classList.remove("hidden"); $("findInput").focus();
     });
     $("closeFindBtn").addEventListener("click", () => hideAllToolBars(true));
-    $("findInput").addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(() => runFind(true), 90); });
+    $("findInput").addEventListener("input", () => {
+      autoSizeToolTextarea($("findInput"));
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => runFind(true), 90);
+    });
+    $("findInput").addEventListener("paste", () => {
+      $("findInput").dataset.clearing = "0";
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => {
+        autoSizeToolTextarea($("findInput"));
+        runFind(true);
+      }, 40);
+    });
+    $("replaceInput").addEventListener("input", () => autoSizeToolTextarea($("replaceInput")));
+    $("replaceInput").addEventListener("paste", () => {
+      $("replaceInput").dataset.clearing = "0";
+      setTimeout(() => autoSizeToolTextarea($("replaceInput")), 20);
+    });
     $("findNextBtn").addEventListener("click", (e) => { e.preventDefault(); if (!findMatches.length) return; findIdx = (findIdx + 1) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; scrollToOffset(findMatches[findIdx]); });
     $("findPrevBtn").addEventListener("click", (e) => { e.preventDefault(); if (!findMatches.length) return; findIdx = (findIdx - 1 + findMatches.length) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; scrollToOffset(findMatches[findIdx]); });
     $("replaceAllToggleBtn").addEventListener("click", (e) => { repAll = !repAll; e.currentTarget.classList.toggle("active", repAll); });
@@ -3055,15 +3180,35 @@ virtualScroller.addEventListener("scroll", () => {
     });
     $("executeReplaceBtn").addEventListener("click", () => {
       clearTimeout(findTimer);
-      const q = $("findInput").value, rep = $("replaceInput").value;
+      const q = normalizeNewlines($("findInput").value || "");
+      const rep = normalizeNewlines($("replaceInput").value || "");
       if (!q || !findMatches.length) return showToast("No match to replace");
-      const full = getCurrentDocText(); pushUndo(activeFile, full);
+      const full = normalizeNewlines(getCurrentDocText() || "");
+      pushUndo(activeFile, full);
       let updated = full, count = 1;
       const targetPos = findIdx >= 0 && findMatches[findIdx] !== undefined ? findMatches[findIdx] : 0;
       const targetLine = countLinesBetween(full, 0, targetPos) - 1;
       const wasAll = repAll;
-      if (repAll) { count = findMatches.length; updated = full.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), () => rep); }
-      else if (findIdx >= 0 && findIdx < findMatches.length) { const p = findMatches[findIdx]; updated = full.slice(0, p) + rep + full.slice(p + q.length); }
+      if (wasAll) {
+        // Splice directly from exact match offsets & lengths (safe for multi-line & flexible matches)
+        const parts = [];
+        let cursor = 0, replaced = 0;
+        for (let i = 0; i < findMatches.length; i++) {
+          const ms = findMatches[i];
+          const ml = findMatchLens[i] || q.length;
+          if (ms < cursor || ms + ml > full.length) continue;
+          parts.push(full.slice(cursor, ms), rep);
+          cursor = ms + ml;
+          replaced++;
+        }
+        parts.push(full.slice(cursor));
+        updated = parts.join("");
+        count = replaced;
+      } else if (findIdx >= 0 && findIdx < findMatches.length) {
+        const p = findMatches[findIdx];
+        const ml = findMatchLens[findIdx] || q.length;
+        updated = full.slice(0, p) + rep + full.slice(p + ml);
+      }
       setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
       clearFindInputsAndState();
