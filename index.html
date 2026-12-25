@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#1e1926" />
+  <meta name="theme-color" content="#201a27" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PikaEdit — Cozy Studio Preview</title>
+  <title>PikaEdit — Code Editor &amp; Live Runner</title>
 
   <!-- Friendly rounded UI font + clean monospace code font with graceful offline fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,7 +16,7 @@
 
   <style>
     /* =========================================================================
-       1. COZY THEME DESIGN TOKENS (4 Switchable Moods)
+       1. THEME DESIGN TOKENS (4 Switchable Moods)
        Default: Warm Cocoa Twilight — soft espresso, apricot glow, matcha & honey
     ========================================================================= */
     :root,
@@ -215,13 +215,13 @@
     .privacy-modal-header, .privacy-modal-footer, .cozy-card,
     .preview-topbar, .console-header, .exit-fs-pill, .line-numbers,
     .virtual-banner, .virtual-scroller, .virtual-scroller *,
-    .chunk-header, .chunk-header *, .toast-pill, button {
+    .chunk-header, .chunk-header *, .toast-pill, .highlight-backdrop, button {
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
 
-    /* Native selection ONLY inside editable code textareas, inputs & privacy policy body */
+    /* Native selection handles ONLY inside editable code textareas, inputs & privacy policy body */
     .code-editor, .chunk-textarea, input, .privacy-modal-body {
       user-select: text;
       -webkit-user-select: text;
@@ -229,7 +229,7 @@
     }
 
     /* =========================================================================
-       2. APP SHELL & SOFT AMBIENT COZY AURA
+       2. APP SHELL & SOFT AMBIENT AURA
     ========================================================================= */
     .app-container {
       display: flex; flex-direction: column; width: 100%; height: 100dvh;
@@ -241,7 +241,7 @@
       position: relative; overflow: hidden;
     }
 
-    /* Keyframe Animations (GPU-only transform/opacity, never on text content) */
+    /* Keyframe Animations (GPU-only transform/opacity, zero lag on large text) */
     @keyframes logoBounce {
       0% { transform: scale(1) rotate(0deg); }
       35% { transform: scale(0.86) rotate(-7deg); }
@@ -295,7 +295,7 @@
     }
 
     /* =========================================================================
-       3. TOP BRAND BAR (New Cute Logo + Warm Wordmark + Pill Controls)
+       3. TOP BRAND BAR (3 Switchable Animated Logos + Warm Gradient Wordmark)
     ========================================================================= */
     .brandbar {
       display: flex; align-items: center; justify-content: space-between;
@@ -336,12 +336,6 @@
       background: var(--accent); box-shadow: 0 0 8px var(--accent);
       margin-left: -3px; transform: translateY(-1px);
     }
-    .brand-tag {
-      font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-      color: var(--accent-bright); background: var(--accent-soft);
-      border: 1px solid var(--border-strong); padding: 2px 6px; border-radius: 999px;
-      transform: translateY(-1px);
-    }
 
     .brand-right { display: flex; align-items: center; gap: 6px; }
 
@@ -364,7 +358,7 @@
     .dots-btn:hover { background: var(--bg-elevated); border-color: var(--border); }
 
     /* =========================================================================
-       4. ACTION TOPBAR (Hamburger left + Cozy Save & Glowing Run right)
+       4. ACTION TOPBAR (Hamburger left + Save & Shimmering Run right)
     ========================================================================= */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
@@ -403,7 +397,7 @@
     }
 
     /* =========================================================================
-       5. COZY QUICK FILE TABS STRIP
+       5. QUICK FILE TABS STRIP
     ========================================================================= */
     .file-tabs-bar {
       display: flex; align-items: center; gap: 7px; padding: 7px 12px;
@@ -433,10 +427,11 @@
     .fi-svg { width: 14px; height: 14px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 
     /* =========================================================================
-       6. FLOATING TRIPLE-DOT MENU (Includes Live Cozy Theme + Logo Picker!)
+       6. FLOATING TRIPLE-DOT MENU (Live Theme Swatches + Logo Picker + Tools)
     ========================================================================= */
     .wa-dropdown {
-      position: absolute; top: 54px; right: 10px; width: 252px;
+      position: absolute; top: 54px; right: 10px; width: 256px;
+      max-height: calc(100dvh - 68px); overflow-y: auto; scrollbar-width: none;
       background: var(--bg-glass);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border-strong);
@@ -446,6 +441,7 @@
       transform-origin: top right;
       animation: cozyPopIn 0.22s var(--ease-spring);
     }
+    .wa-dropdown::-webkit-scrollbar { display: none; }
     .preview-dropdown { top: 50px; right: 10px; z-index: 195; }
 
     .dropdown-studio-strip {
@@ -462,10 +458,10 @@
     }
     .theme-dot:active { transform: scale(0.86); }
     .theme-dot.active { border-color: var(--text-main); transform: scale(1.12); }
-    .theme-dot[data-t="cocoa"] { background: linear-gradient(135deg, #2a2234 45%, #f6ad7b 45%); }
-    .theme-dot[data-t="dusk"]  { background: linear-gradient(135deg, #28203a 45%, #f4a2b8 45%); }
+    .theme-dot[data-t="cocoa"]  { background: linear-gradient(135deg, #2a2234 45%, #f6ad7b 45%); }
+    .theme-dot[data-t="dusk"]   { background: linear-gradient(135deg, #28203a 45%, #f4a2b8 45%); }
     .theme-dot[data-t="matcha"] { background: linear-gradient(135deg, #222e29 45%, #a5d8a9 45%); }
-    .theme-dot[data-t="latte"] { background: linear-gradient(135deg, #f8f1e7 45%, #de7f4e 45%); border-color: rgba(60,40,30,0.2); }
+    .theme-dot[data-t="latte"]  { background: linear-gradient(135deg, #f8f1e7 45%, #de7f4e 45%); border-color: rgba(60,40,30,0.2); }
     .theme-dot[data-t="latte"].active { border-color: #3b2d26; }
 
     .logo-picker-pills { display: flex; align-items: center; gap: 4px; }
@@ -507,7 +503,7 @@
     .wa-divider { height: 1px; background: var(--border-soft); margin: 5px 8px; }
 
     /* =========================================================================
-       7. FLOATING TOOL STRIPS (Find/Replace, Delete Lines, Delete Text Range)
+       7. FLOATING TOOL STRIPS (Delete Lines, Find/Replace, Range Copy/Del/Rep)
     ========================================================================= */
     .tool-strip-bar {
       display: flex; flex-direction: column; gap: 6px; padding: 8px 10px;
@@ -517,7 +513,7 @@
     }
     .tool-strip-row { display: flex; align-items: center; gap: 5px; width: 100%; }
     .compact-search-input {
-      flex: 1; min-width: 0; height: 32px; padding: 0 11px; border-radius: 10px;
+      flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-main);
       font-family: var(--font-code); font-size: 12px; outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -526,12 +522,12 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
-    .num-input { width: 72px; flex: 0 0 72px; text-align: center; }
-    .match-counter { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; padding: 0 3px; }
+    .num-input { width: 70px; flex: 0 0 70px; text-align: center; }
+    .match-counter { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; padding: 0 2px; }
     .strip-btn {
-      height: 32px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--border);
+      height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--bg-elevated); color: var(--text-main); font-size: 11.5px; font-weight: 700;
-      font-family: var(--font-ui); cursor: pointer; white-space: nowrap;
+      font-family: var(--font-ui); cursor: pointer; white-space: nowrap; flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform 0.14s var(--ease-spring), background 0.15s ease;
     }
@@ -539,9 +535,13 @@
     .strip-btn.toggle-all.active { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-bright); }
     .strip-btn.accent { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-dark); border-color: transparent; }
     .strip-btn.danger { background: var(--danger-soft); border-color: rgba(242, 142, 164, 0.45); color: var(--danger); }
+    .strip-btn.sky { background: var(--sky-soft); border-color: rgba(196, 181, 253, 0.45); color: var(--sky); }
+    .strip-btn.sel-btn { padding: 0 7px; font-size: 10.5px; background: var(--sky-soft); border-color: rgba(196, 181, 253, 0.36); color: var(--sky); }
+    .range-actions-row { justify-content: flex-end; gap: 5px; }
+    .range-span-info { flex: 1; font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* =========================================================================
-       8. WORKSPACE & COZY EXPLORER DRAWER
+       8. WORKSPACE & EXPLORER DRAWER
     ========================================================================= */
     .workspace { display: flex; flex: 1; min-height: 0; position: relative; overflow: hidden; }
 
@@ -639,7 +639,8 @@
     }
     .tree-row.swipe-deleting { background: var(--danger-soft) !important; color: var(--danger) !important; border-color: var(--danger); }
     .tree-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-    .file-select-checkbox { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; }
+    /* pointer-events: none prevents double toggle when tapping checkbox inside row */
+    .file-select-checkbox { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; pointer-events: none; }
     .tree-caret { font-size: 10px; width: 12px; color: var(--text-dim); flex-shrink: 0; transition: transform 0.16s ease; }
     .tree-caret.open { transform: rotate(90deg); color: var(--accent); }
     .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -658,7 +659,7 @@
     }
 
     /* =========================================================================
-       9. EDITOR AREA (Normal + Virtual Fast View + Chunk Edit + Asset Preview)
+       9. EDITOR AREA (Normal + Virtual Fast View + Unrestricted Full-File + Assets)
     ========================================================================= */
     .editor-wrapper {
       flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
@@ -697,24 +698,24 @@
     .code-editor::placeholder { color: var(--text-dim); font-family: var(--font-ui); font-style: italic; }
     .editor-stage.hl-on .code-editor { background: transparent; }
 
-    /* Virtual Fast Editor (for 220–50,000+ lines) */
+    /* Virtual Fast Editor (for 220–60,000+ lines at 60fps) */
     .virtual-editor-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-deep); overflow: hidden; }
     .virtual-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      height: 36px; padding: 0 12px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      height: 36px; padding: 0 10px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
       font-size: 11.5px; flex-shrink: 0;
     }
-    .virtual-meta { color: var(--mint-bright); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .virtual-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .virtual-meta { color: var(--mint-bright); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .virtual-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .v-pill-btn {
-      height: 25px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border);
+      height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--bg-elevated); color: var(--text-main); font-size: 11px; font-weight: 700; cursor: pointer;
-      transition: transform 0.14s var(--ease-spring);
+      white-space: nowrap; transition: transform 0.14s var(--ease-spring);
     }
     .v-pill-btn:active { transform: scale(0.92); }
     .v-pill-btn.mint { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent-bright); }
 
-    .virtual-scroller { flex: 1; position: relative; overflow: auto; background: var(--bg-deep); -webkit-overflow-scrolling: touch; contain: strict; }
+    .virtual-scroller { flex: 1; position: relative; overflow: auto; background: var(--bg-deep); -webkit-overflow-scrolling: touch; contain: layout style; overflow-anchor: none; }
     .virtual-spacer { position: relative; width: 100%; }
     .virtual-rows { position: absolute; left: 0; top: 0; min-width: 100%; width: max-content; will-change: transform; }
     .v-row {
@@ -723,29 +724,30 @@
     }
     .v-row:active { background: var(--accent-soft); }
     .v-row.v-row-del { background: var(--danger-soft); }
+    .v-row.v-row-sel-edge { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .v-row.v-row-sel-span { background: var(--sky-soft); box-shadow: inset 2px 0 0 var(--sky); }
     .v-ln {
       position: sticky; left: 0; z-index: 2; width: 52px; padding-right: 8px;
       text-align: right; background: var(--gutter-bg); border-right: 1px solid var(--border-soft);
       color: var(--ln-text); font-family: var(--font-code); font-size: 11.5px; flex-shrink: 0;
     }
     .v-row.v-row-del .v-ln { color: var(--danger); }
+    .v-row.v-row-sel-edge .v-ln { background: var(--bg-elevated); color: var(--accent-bright); font-weight: 700; }
+    .v-row.v-row-sel-span .v-ln { background: var(--bg-elevated); color: var(--sky); }
     .v-code { padding: 0 18px 0 12px; font-family: var(--font-code); font-size: 13px; color: var(--text-main); white-space: pre; flex: 1; }
-    .v-code mark.hl-match { background: rgba(151, 209, 164, 0.28); color: inherit; border-radius: 3px; }
-    .v-code mark.hl-active { background: rgba(248, 212, 119, 0.5); color: #2b1d07; border-radius: 3px; }
-    .v-code mark.hl-range-start { background: rgba(196, 181, 253, 0.48); color: inherit; border-radius: 3px; }
-    .v-code mark.hl-range-end { background: rgba(242, 142, 164, 0.48); color: inherit; border-radius: 3px; }
     .v-code mark.hl-range-span { background: rgba(242, 142, 164, 0.22); color: inherit; }
     .v-trunc { color: var(--warn); font-size: 11px; }
 
-    /* Chunk Editor */
+    /* Unrestricted Full-File Editor */
     .chunk-editor-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-deep); }
     .chunk-header {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      height: 38px; padding: 0 10px; background: var(--sky-soft); border-bottom: 1px solid var(--border);
-      font-size: 11.5px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      height: 38px; padding: 0 8px; background: var(--sky-soft); border-bottom: 1px solid var(--border);
+      font-size: 11px; flex-shrink: 0;
     }
-    .chunk-title { color: var(--sky); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chunk-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .chunk-title { color: var(--sky); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .chunk-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .chunk-btns .v-pill-btn { padding: 0 8px; }
     .chunk-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     .chunk-textarea {
       flex: 1; width: 100%; height: 100%; margin: 0; padding: 14px 16px; border: none;
@@ -755,7 +757,7 @@
     }
     .chunk-textarea.word-wrap { white-space: pre-wrap; word-wrap: break-word; overflow-x: hidden; }
 
-    /* Cozy Asset Preview */
+    /* Asset Preview */
     .image-preview-box {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 16px; padding: 24px; text-align: center;
@@ -788,7 +790,7 @@
     .sym-key.tab-key { color: var(--accent-bright); background: var(--accent-soft); border-color: var(--border-strong); }
 
     /* =========================================================================
-       11. CONTEXT MENU, PRIVACY MODAL, PREVIEW MODAL, SHEET, COZY DIALOG, TOAST
+       11. CONTEXT MENU, PRIVACY MODAL, PREVIEW MODAL, SHEET, DIALOG, TOAST
     ========================================================================= */
     .context-menu-card {
       position: fixed; min-width: 196px;
@@ -947,7 +949,7 @@
 </head>
 <body>
   <div id="appContainer" class="app-container">
-    <!-- 1. Top Brand Bar (Tap Logo to cycle 3 cute new logos!) -->
+    <!-- 1. Top Brand Bar (Tap logo to cycle 3 animated logos) -->
     <header class="brandbar">
       <div id="brandLogoTrigger" class="brand-left" title="Tap to switch logo style">
         <div id="logoBadge" class="logo-badge" aria-hidden="true"></div>
@@ -969,7 +971,7 @@
       </div>
     </header>
 
-    <!-- 2. Action Bar (Clean Hamburger Left, Save + Warm Run Right) -->
+    <!-- 2. Action Bar (Hamburger Left, Save + Shimmering Run Right) -->
     <header class="topbar">
       <div class="topbar-left">
         <button id="menuBtn" class="icon-btn" title="Files &amp; Folders" aria-label="Toggle Files">
@@ -991,7 +993,7 @@
     <!-- 3. Scrollable Quick File Tabs -->
     <div id="fileTabsBar" class="file-tabs-bar" aria-label="Open files"></div>
 
-    <!-- 4. Triple-Dot Menu with Live Cozy Theme Swatches & Logo Picker -->
+    <!-- 4. Triple-Dot Menu with Live Theme Swatches, Logo Picker & All Tools -->
     <div id="waDropdown" class="wa-dropdown hidden" role="menu">
       <div class="dropdown-studio-strip">
         <span class="studio-label">Theme</span>
@@ -1012,9 +1014,10 @@
       </div>
       <div class="wa-divider"></div>
       <button id="menuCopyAllBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="wa-item-label">Copy All Code</span></button>
+      <button id="menuClearAllBtn" class="wa-menu-item danger" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></span><span class="wa-item-label">Clear All Code</span></button>
       <button id="menuDeleteLinesBtn" class="wa-menu-item danger" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="wa-item-label">Delete Lines (From–To)</span></button>
       <button id="menuFindBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><span class="wa-item-label">Find &amp; Replace</span></button>
-      <button id="menuDeleteRangeBtn" class="wa-menu-item danger" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span><span class="wa-item-label">Delete Text Range</span></button>
+      <button id="menuDeleteRangeBtn" class="wa-menu-item danger" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span><span class="wa-item-label">Range: Copy / Del / Rep</span></button>
       <button id="menuSymbolBarBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg></span><span class="wa-item-label">Quick Symbol Bar</span><span id="symbolBarState" class="wa-item-badge">OFF</span></button>
       <button id="menuWordWrapBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12a3 3 0 0 1 0 6h-3"/><polyline points="15 15 12 18 15 21"/></svg></span><span class="wa-item-label">Word Wrap</span><span id="wordWrapState" class="wa-item-badge">OFF</span></button>
       <button id="menuFullscreenBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span><span class="wa-item-label">Full Screen</span></button>
@@ -1038,10 +1041,10 @@
       </div>
     </div>
 
-    <!-- Find & Replace Strip (Focus stays inside input!) -->
+    <!-- Find & Replace Strip (Auto-clears on Apply & Close!) -->
     <div id="findBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
-        <input type="text" id="findInput" class="compact-search-input" placeholder="Find word..." spellcheck="false" autocapitalize="off" autocomplete="off" />
+        <input type="text" id="findInput" name="pika_find_q" class="compact-search-input" placeholder="Find word..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="search" data-lpignore="true" />
         <span id="findCount" class="match-counter">0/0</span>
         <button id="findPrevBtn" class="strip-btn" title="Previous">↑</button>
         <button id="findNextBtn" class="strip-btn" title="Next">↓</button>
@@ -1050,27 +1053,37 @@
         <button id="closeFindBtn" class="strip-btn danger" title="Close">✕</button>
       </div>
       <div id="replaceRow" class="tool-strip-row hidden">
-        <input type="text" id="replaceInput" class="compact-search-input" placeholder="Replace with..." spellcheck="false" autocapitalize="off" autocomplete="off" />
+        <input type="text" id="replaceInput" name="pika_rep_q" class="compact-search-input" placeholder="Replace with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" data-lpignore="true" />
         <button id="executeReplaceBtn" class="strip-btn accent">Apply</button>
       </div>
     </div>
 
-    <!-- Visual Delete Text Range Strip -->
+    <!-- Range Tool Strip: Pick Start & End (type or tap Sel on selected code) -> Copy / Replace / Delete -->
     <div id="rangeBar" class="tool-strip-bar hidden">
       <div class="tool-strip-row">
-        <input type="text" id="rangeStartInput" class="compact-search-input" placeholder="Start text..." spellcheck="false" autocapitalize="off" autocomplete="off" />
+        <input type="text" id="rangeStartInput" name="pika_rng_s" class="compact-search-input" placeholder="Start text..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="next" data-lpignore="true" />
         <span id="rangeStartCount" class="match-counter">0/0</span>
         <button id="rangeStartPrevBtn" class="strip-btn" title="Previous start">↑</button>
         <button id="rangeStartNextBtn" class="strip-btn" title="Next start">↓</button>
-        <button id="rangeNextStepBtn" class="strip-btn accent">Next</button>
+        <button id="rangeUseStartSelBtn" class="strip-btn sel-btn" title="Use selected code text as Start">Sel</button>
         <button id="closeRangeBtn" class="strip-btn danger" title="Close">✕</button>
       </div>
-      <div id="rangeEndRow" class="tool-strip-row hidden">
-        <input type="text" id="rangeEndInput" class="compact-search-input" placeholder="End text..." spellcheck="false" autocapitalize="off" autocomplete="off" />
+      <div id="rangeEndRow" class="tool-strip-row">
+        <input type="text" id="rangeEndInput" name="pika_rng_e" class="compact-search-input" placeholder="End text..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" data-lpignore="true" />
         <span id="rangeEndCount" class="match-counter">0/0</span>
         <button id="rangeEndPrevBtn" class="strip-btn" title="Previous end">↑</button>
         <button id="rangeEndNextBtn" class="strip-btn" title="Next end">↓</button>
+        <button id="rangeUseEndSelBtn" class="strip-btn sel-btn" title="Use selected code text as End">Sel</button>
+      </div>
+      <div id="rangeActionsRow" class="tool-strip-row range-actions-row">
+        <span id="rangeSpanInfo" class="range-span-info">Select start &amp; end</span>
+        <button id="executeRangeCopyBtn" class="strip-btn sky">Copy</button>
+        <button id="toggleRangeReplaceBtn" class="strip-btn accent">Replace</button>
         <button id="executeRangeDeleteBtn" class="strip-btn danger">Delete</button>
+      </div>
+      <div id="rangeReplaceRow" class="tool-strip-row hidden">
+        <input type="text" id="rangeReplaceInput" name="pika_rng_r" class="compact-search-input" placeholder="Replace block with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" data-lpignore="true" />
+        <button id="executeRangeReplaceBtn" class="strip-btn accent">Apply</button>
       </div>
     </div>
 
@@ -1087,7 +1100,7 @@
 
         <div id="workspaceSlotBar" class="workspace-slot-bar">
           <button id="prevSlotBtn" class="slot-nav-btn hidden" title="Previous Section">‹</button>
-          <span id="workspaceSlotLabel" class="slot-label" title="Tap to rename section">Cozy Cafe (1/1)</span>
+          <span id="workspaceSlotLabel" class="slot-label" title="Tap to rename section">Study Cafe (1/1)</span>
           <span class="slot-hint">← Del · → New</span>
           <button id="nextSlotBtn" class="slot-nav-btn" title="Next/New Section">›</button>
         </div>
@@ -1103,13 +1116,13 @@
         <div id="fileTree" class="file-tree"></div>
 
         <div class="drawer-footer-note">
-          <span>Hold anywhere for menu · 5 files ready</span>
+          <span>Hold anywhere for menu · Tap section to rename</span>
         </div>
       </aside>
 
       <div id="sidebarBackdrop" class="backdrop"></div>
 
-      <!-- Editor Stage (Normal / Virtual Fast / Chunk / Asset Preview) -->
+      <!-- Editor Stage (Normal / Virtual Fast / Unrestricted Full-File / Asset Preview) -->
       <main class="editor-wrapper">
         <div id="normalEditorWrap" class="normal-editor-wrap">
           <div id="lineNumbers" class="line-numbers">1</div>
@@ -1125,17 +1138,31 @@
               data-gramm="false"
               data-gramm_editor="false"
               data-enable-grammarly="false"
-              placeholder="Write something cozy here..."
+              placeholder="Write your code here..."
             ></textarea>
           </div>
         </div>
 
         <div id="virtualEditorWrap" class="virtual-editor-wrap hidden">
           <div class="virtual-banner">
-            <span id="virtualMeta" class="virtual-meta">⚡ Fast View · Tap any line to edit</span>
+            <span id="virtualMeta" class="virtual-meta">Fast View · Tap any line to edit</span>
             <div class="virtual-actions">
               <button id="virtualJumpBtn" type="button" class="v-pill-btn">Go Ln</button>
-              <button id="virtualEditChunkBtn" type="button" class="v-pill-btn mint">Edit</button>
+              <button id="virtualFullEditBtn" type="button" class="v-pill-btn hidden" title="Open entire file with no line limit">Full</button>
+              <button id="virtualEditChunkBtn" type="button" class="v-pill-btn mint" title="Edit entire file (no line limit)">Edit All</button>
+            </div>
+          </div>
+          <div id="touchRangeBar" class="tool-strip-bar hidden">
+            <div class="tool-strip-row">
+              <span id="touchRangeInfo" class="range-span-info">Hold 1s on line</span>
+              <button id="touchRangeCopyBtn" type="button" class="strip-btn sky">Copy</button>
+              <button id="touchRangeRepToggleBtn" type="button" class="strip-btn accent">Replace</button>
+              <button id="touchRangeDelBtn" type="button" class="strip-btn danger">Delete</button>
+              <button id="touchRangeClearBtn" type="button" class="strip-btn">Unselect</button>
+            </div>
+            <div id="touchRangeRepRow" class="tool-strip-row hidden">
+              <input type="text" id="touchRangeRepInput" class="compact-search-input" placeholder="Replace selected block with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" />
+              <button id="touchRangeRepApplyBtn" type="button" class="strip-btn accent">Apply</button>
             </div>
           </div>
           <div id="virtualScroller" class="virtual-scroller">
@@ -1147,10 +1174,12 @@
 
         <div id="chunkEditorWrap" class="chunk-editor-wrap hidden">
           <div class="chunk-header">
-            <span id="chunkHeaderTitle" class="chunk-title">Editing Ln 1–80</span>
+            <span id="chunkHeaderTitle" class="chunk-title">All lines</span>
             <div class="chunk-btns">
-              <button id="chunkPrevBtn" type="button" class="v-pill-btn" title="Previous chunk">▲</button>
-              <button id="chunkNextBtn" type="button" class="v-pill-btn" title="Next chunk">▼</button>
+              <button id="chunkPrevBtn" type="button" class="v-pill-btn hidden" title="Previous window">▲</button>
+              <button id="chunkNextBtn" type="button" class="v-pill-btn hidden" title="Next window">▼</button>
+              <button id="chunkExpandBtn" type="button" class="v-pill-btn hidden" title="Expand edit window (+150 lines each side)">+</button>
+              <button id="chunkAllBtn" type="button" class="v-pill-btn hidden" title="Load full file (no line limit)">All</button>
               <button id="chunkDoneBtn" type="button" class="v-pill-btn mint">Done ✓</button>
             </div>
           </div>
@@ -1210,7 +1239,7 @@
     <button id="ctxCancelBtn" class="ctx-item" role="menuitem"><span class="wa-item-icon">✕</span><span>Cancel</span></button>
   </div>
 
-  <!-- Large In-App Privacy Policy Modal -->
+  <!-- In-App Privacy Policy Modal -->
   <div id="privacyModalOverlay" class="privacy-overlay hidden" role="dialog" aria-modal="true">
     <div class="privacy-modal-card">
       <div class="privacy-modal-header">
@@ -1267,7 +1296,7 @@
 
   <button id="exitFullscreenBtn" class="exit-fs-pill hidden">Exit Full Screen</button>
 
-  <!-- Folder '+' Cozy Bottom Sheet -->
+  <!-- Folder '+' Bottom Action Sheet -->
   <div id="folderSheetOverlay" class="sheet-overlay hidden" role="dialog" aria-modal="true">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
@@ -1286,7 +1315,7 @@
     </div>
   </div>
 
-  <!-- Cozy Popup Modal -->
+  <!-- Custom Popup Modal (Replaces alert / confirm / prompt) -->
   <div id="cozyModalOverlay" class="cozy-overlay hidden" role="dialog" aria-modal="true">
     <div class="cozy-card">
       <div id="cozyIconHalo" class="cozy-icon-halo"><span id="cozyIcon">✨</span></div>
@@ -1304,7 +1333,7 @@
 
   <script>
     /* =========================================================================
-       3 BRAND-NEW COZY LOGOS (Tap logo in header or choose 1 / 2 / 3 in menu)
+       3 ANIMATED LOGOS (Tap logo in header or choose 1 / 2 / 3 in menu)
     ========================================================================= */
     const LOGO_STYLES = [
       {
@@ -1362,7 +1391,7 @@
     ];
 
     /* =========================================================================
-       5 PRE-LOADED COZY SAMPLE FILES (Including nested folder + working app!)
+       5 PRE-LOADED SAMPLE FILES (Nested folder + working Study Cafe Timer!)
     ========================================================================= */
     const DEFAULT_FILES = {
       "index.html": `<!DOCTYPE html>
@@ -1370,12 +1399,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cozy Study Cafe</title>
+  <title>Study Cafe Timer</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="cafe-card">
-    <div class="badge">☕ PikaEdit Cozy Demo</div>
+    <div class="badge">☕ PikaEdit Live Demo</div>
     <h1>Study Cafe Timer</h1>
     <p class="sub">Soft cocoa vibes — tap Start for a calm focus sprint.</p>
 
@@ -1590,31 +1619,34 @@ resetBtn.addEventListener("click", () => {
   renderTime();
 });`,
       "components/card.html": `<!-- Nested sample component inside /components -->
-<section class="cozy-note-card">
+<section class="note-card">
   <h3>Warm Morning Quote</h3>
-  <p>"Small calm lines of code build big cozy worlds."</p>
+  <p>"Small calm lines of code build big worlds."</p>
   <button type="button">Save Quote</button>
 </section>`,
-      "notes.txt": `PikaEdit Cozy Studio — Preview Notes
-====================================
-Try these inside this preview:
-1. Tap the top-left Logo to cycle 3 new logos!
-2. Open the 3-dots menu (⋮) to switch 4 cozy themes:
+      "notes.txt": `PikaEdit Studio — Quick Guide
+=============================
+1. Tap the top-left Logo to cycle 3 animated logos!
+2. Open the 3-dots menu (⋮) to switch 4 themes:
    • Warm Cocoa (default)
    • Berry Dusk
    • Matcha Tea
    • Honey Latte
 3. Tap "Run" to preview the live Study Cafe timer!
-4. Open the ☰ Drawer to see nested folders, 5 files,
-   swipe left on a row to delete, or swipe right for a new section.
-5. Long-press in the file list for the clean context menu
-   (no blue selection handles!).
-6. Paste 4,000+ lines from your keyboard anytime —
-   Fast View switches in automatically with zero lag.`
+4. Open the ☰ Drawer to see nested folders & 5 files:
+   • Swipe left on a row to delete instantly
+   • Swipe right anywhere for a new section
+   • Long-press for section/multi-select menu
+   • Tap section title to rename
+5. Large files (4,000–60,000+ lines) open in Fast View:
+   • Tap any line or Edit All to edit the entire file (no line limit)
+   • Use Range: Copy / Del / Rep with typed text or "Sel"
+   • Find & Replace auto-clears on both Apply and ✕
+   • Clear All Code empties the active file (Undo restores it)`
     };
 
     /* =========================================================================
-       ISOLATED PREVIEW INDEXEDDB (Never touches your real PikaEditWorkspaceDB!)
+       ISOLATED PREVIEW INDEXEDDB (Per-file keys with timeout guards)
     ========================================================================= */
     const DB_NAME = "PikaEditCozyPreviewDB";
     const DB_STORE = "workspace";
@@ -1623,9 +1655,10 @@ Try these inside this preview:
     const LINE_H = 21;
     const VIRTUAL_LINE_THRESHOLD = 220;
     const VIRTUAL_CHAR_THRESHOLD = 18000;
-    const CHUNK_SIZE = 80;
+    const CHUNK_SIZE = 160;
+    const EXPAND_STEP = 150;
     const MAX_DISPLAY_LINE_CHARS = 480;
-    const OVERSCAN_ROWS = 12;
+    const OVERSCAN_ROWS = 32;
 
     let dbInstance = null;
     function openWorkspaceDB(timeoutMs = 1500) {
@@ -1687,7 +1720,7 @@ Try these inside this preview:
     let currentTheme = "cocoa";
     let currentLogoIdx = 0;
 
-    let workspaces = [createSlotMeta("Cozy Cafe", Object.keys(DEFAULT_FILES))];
+    let workspaces = [createSlotMeta("Study Cafe", Object.keys(DEFAULT_FILES))];
     workspaces[0].expandedFolders = ["components"];
     let currentSlotIndex = 0;
     let files = { ...DEFAULT_FILES };
@@ -1715,8 +1748,22 @@ Try these inside this preview:
     let chunkEnd = 0;
     let chunkDirty = false;
     let vLastAnchorLine = 0;
+    let chunkSyncTimer = null;
+    let findTimer = null;
+    let lastPasteTs = 0;
+    let lastEditorSel = null;
+    let pinnedStartOffset = -1;
+    let pinnedStartLen = 0;
+    let pinnedEndOffset = -1;
+    let pinnedEndLen = 0;
 
     let activeToolMode = null;
+    let lpStartLine = -1;
+    let lpEndLine = -1;
+    let lpHoldTimer = null;
+    let lpHoldState = null;
+    let lpSuppressClickUntil = 0;
+    let lpLastTouchTs = 0;
     let findMatches = [];
     let findIdx = -1;
     let findQueryLen = 0;
@@ -1760,7 +1807,7 @@ Try these inside this preview:
     const symbolBar = $("symbolBar");
     const toastPill = $("toastPill");
 
-    /* Cozy crisp inline SVG icons instead of stock emojis */
+    /* Crisp inline SVG icons for files and folders */
     function getFileIconSvg(name) {
       const l = name.toLowerCase();
       if (l.endsWith(".html") || l.endsWith(".htm")) {
@@ -1838,8 +1885,52 @@ Try these inside this preview:
     function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function normalizeNewlines(str) { return str && str.indexOf("\r") !== -1 ? str.replace(/\r\n?/g, "\n") : (str || ""); }
     function countLinesFast(s) { let c = 1, i = -1; while ((i = s.indexOf("\n", i + 1)) !== -1) c++; return c; }
+    function countLinesBetween(str, start, end) {
+      let c = 1, i = str.indexOf("\n", start);
+      while (i !== -1 && i < end) { c++; i = str.indexOf("\n", i + 1); }
+      return c;
+    }
     function countLinesUpTo(s, limit) { let c = 1, i = -1; while (c < limit && (i = s.indexOf("\n", i + 1)) !== -1) c++; return c; }
     function shouldUseVirtual(str) { return !!str && (str.length >= VIRTUAL_CHAR_THRESHOLD || countLinesUpTo(str, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD); }
+
+    /* Non-spreading safe splice — prevents call stack overflow & duplicate bugs on 100k+ lines */
+    function spliceLinesSafe(arr, start, deleteCount, insertArr) {
+      const safeStart = Math.max(0, Math.min(start, arr.length));
+      const safeDel = Math.max(0, Math.min(deleteCount, arr.length - safeStart));
+      const tail = arr.slice(safeStart + safeDel);
+      arr.length = safeStart;
+      if (insertArr && insertArr.length) {
+        for (let i = 0; i < insertArr.length; i++) arr.push(insertArr[i]);
+      }
+      for (let i = 0; i < tail.length; i++) arr.push(tail[i]);
+    }
+
+    /* Reliable iframe/WebView clipboard copy using readonly offscreen textarea + async fallback */
+    async function copyTextSafe(text) {
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;";
+      document.body.appendChild(helper);
+      let ok = false;
+      try {
+        helper.focus({ preventScroll: true });
+        helper.select();
+        helper.setSelectionRange(0, text.length);
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      helper.remove();
+      if (ok) return true;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
 
     function getActiveSlot() {
       if (!workspaces[currentSlotIndex]) workspaces[currentSlotIndex] = createSlotMeta(`Section ${currentSlotIndex + 1}`);
@@ -1915,7 +2006,16 @@ Try these inside this preview:
       return lo;
     }
 
+    /* Clean mode switching clears stale timers/buffers to prevent ghost re-splicing */
     function showOnlyEditorView(mode) {
+      if (mode !== "chunk" && editorMode === "chunk") {
+        clearTimeout(chunkSyncTimer);
+        chunkTextarea.value = "";
+        chunkDirty = false;
+      }
+      if (mode === "virtual" && editorMode === "normal") {
+        codeEditor.value = "";
+      }
       editorMode = mode;
       normalEditorWrap.classList.toggle("hidden", mode !== "normal");
       virtualEditorWrap.classList.toggle("hidden", mode !== "virtual");
@@ -1945,6 +2045,11 @@ Try these inside this preview:
         refreshNormalHighlights();
       }
     }
+
+virtualScroller.addEventListener("scroll", () => {
+  renderVirtualRows();
+  scheduleVirtualRender();
+}, { passive: true });
 
     function getCurrentDocText() {
       if (editorMode === "chunk") { commitChunkInternal(false); return vLines.join("\n"); }
@@ -1989,16 +2094,39 @@ Try these inside this preview:
       } else if (activeToolMode === "range") {
         const sQ = $("rangeStartInput").value;
         const eQ = $("rangeEndInput").value;
-        for (let i = 0; i < Math.min(rangeStartMatches.length, 150); i++) {
-          segs.push({ s: rangeStartMatches[i], e: rangeStartMatches[i] + sQ.length, c: i === rangeStartIdx ? "hl-range-start" : "hl-match" });
+        let activeS = -1, activeSLen = 0;
+        let activeE = -1, activeELen = 0;
+
+        if (pinnedStartOffset >= 0 && pinnedStartLen > 0) {
+          activeS = pinnedStartOffset;
+          activeSLen = pinnedStartLen;
+          segs.push({ s: activeS, e: Math.min(text.length, activeS + activeSLen), c: "hl-range-start" });
+        } else if (sQ) {
+          for (let i = 0; i < Math.min(rangeStartMatches.length, 150); i++) {
+            segs.push({ s: rangeStartMatches[i], e: rangeStartMatches[i] + sQ.length, c: i === rangeStartIdx ? "hl-range-start" : "hl-match" });
+          }
+          if (rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) {
+            activeS = rangeStartMatches[rangeStartIdx];
+            activeSLen = sQ.length;
+          }
         }
-        for (let i = 0; i < Math.min(rangeEndMatches.length, 150); i++) {
-          segs.push({ s: rangeEndMatches[i], e: rangeEndMatches[i] + eQ.length, c: i === rangeEndIdx ? "hl-range-end" : "hl-match" });
+
+        if (pinnedEndOffset >= 0 && pinnedEndLen > 0) {
+          activeE = pinnedEndOffset;
+          activeELen = pinnedEndLen;
+          segs.push({ s: activeE, e: Math.min(text.length, activeE + activeELen), c: "hl-range-end" });
+        } else if (eQ) {
+          for (let i = 0; i < Math.min(rangeEndMatches.length, 150); i++) {
+            segs.push({ s: rangeEndMatches[i], e: rangeEndMatches[i] + eQ.length, c: i === rangeEndIdx ? "hl-range-end" : "hl-match" });
+          }
+          if (rangeEndIdx >= 0 && rangeEndIdx < rangeEndMatches.length) {
+            activeE = rangeEndMatches[rangeEndIdx];
+            activeELen = eQ.length;
+          }
         }
-        if (rangeStartIdx >= 0 && rangeEndIdx >= 0 && sQ && eQ) {
-          const spS = rangeStartMatches[rangeStartIdx] + sQ.length;
-          const spE = rangeEndMatches[rangeEndIdx];
-          if (spE > spS) segs.push({ s: spS, e: spE, c: "hl-range-span" });
+
+        if (activeS >= 0 && activeE >= 0 && activeE > activeS + activeSLen) {
+          segs.push({ s: activeS + activeSLen, e: activeE, c: "hl-range-span" });
         }
       } else if (activeToolMode === "deleteLines") {
         const fromLn = parseInt($("lineFromInput").value, 10);
@@ -2034,7 +2162,7 @@ Try these inside this preview:
       highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
     }
 
-    /* Virtual Fast Renderer */
+    /* Virtual Fast Renderer (60fps even on 60,000+ lines) */
     let vRaf = null;
     function scheduleVirtualRender() {
       if (vRaf) return;
@@ -2056,25 +2184,52 @@ Try these inside this preview:
       } else if (activeToolMode === "range") {
         const sQ = $("rangeStartInput").value;
         const eQ = $("rangeEndInput").value;
-        if (sQ && rangeStartMatches.length > 0) {
+        let activeS = -1, activeSLen = 0;
+        let activeE = -1, activeELen = 0;
+
+        if (pinnedStartOffset >= 0 && pinnedStartLen > 0) {
+          activeS = pinnedStartOffset;
+          activeSLen = pinnedStartLen;
+          const ps = activeS, pe = activeS + activeSLen;
+          if (pe > lineGlobalStart && ps < lineGlobalEnd) {
+            segs.push({ s: Math.max(0, ps - lineGlobalStart), e: Math.min(len, pe - lineGlobalStart), c: "hl-range-start", pri: 3 });
+          }
+        } else if (sQ && rangeStartMatches.length > 0) {
           let i = firstMatchIndexAtOrAfter(rangeStartMatches, lineGlobalStart, sQ.length);
           while (i < rangeStartMatches.length && rangeStartMatches[i] < lineGlobalEnd) {
             const ms = rangeStartMatches[i];
             segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, ms + sQ.length - lineGlobalStart), c: i === rangeStartIdx ? "hl-range-start" : "hl-match", pri: i === rangeStartIdx ? 3 : 1 });
             i++;
           }
+          if (rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) {
+            activeS = rangeStartMatches[rangeStartIdx];
+            activeSLen = sQ.length;
+          }
         }
-        if (eQ && rangeEndMatches.length > 0) {
+
+        if (pinnedEndOffset >= 0 && pinnedEndLen > 0) {
+          activeE = pinnedEndOffset;
+          activeELen = pinnedEndLen;
+          const ps = activeE, pe = activeE + activeELen;
+          if (pe > lineGlobalStart && ps < lineGlobalEnd) {
+            segs.push({ s: Math.max(0, ps - lineGlobalStart), e: Math.min(len, pe - lineGlobalStart), c: "hl-range-end", pri: 3 });
+          }
+        } else if (eQ && rangeEndMatches.length > 0) {
           let i = firstMatchIndexAtOrAfter(rangeEndMatches, lineGlobalStart, eQ.length);
           while (i < rangeEndMatches.length && rangeEndMatches[i] < lineGlobalEnd) {
             const ms = rangeEndMatches[i];
             segs.push({ s: Math.max(0, ms - lineGlobalStart), e: Math.min(len, ms + eQ.length - lineGlobalStart), c: i === rangeEndIdx ? "hl-range-end" : "hl-match", pri: i === rangeEndIdx ? 3 : 1 });
             i++;
           }
+          if (rangeEndIdx >= 0 && rangeEndIdx < rangeEndMatches.length) {
+            activeE = rangeEndMatches[rangeEndIdx];
+            activeELen = eQ.length;
+          }
         }
-        if (rangeStartIdx >= 0 && rangeEndIdx >= 0 && sQ && eQ) {
-          const spS = rangeStartMatches[rangeStartIdx] + sQ.length;
-          const spE = rangeEndMatches[rangeEndIdx];
+
+        if (activeS >= 0 && activeE >= 0) {
+          const spS = activeS + activeSLen;
+          const spE = activeE;
           if (spE > spS && spS < lineGlobalEnd && spE > lineGlobalStart) {
             segs.push({ s: Math.max(0, spS - lineGlobalStart), e: Math.min(len, spE - lineGlobalStart), c: "hl-range-span", pri: 0 });
           }
@@ -2131,29 +2286,194 @@ Try these inside this preview:
         if (f >= 1 && t >= f && f <= total) { delFrom = f - 1; delTo = Math.min(t - 1, total - 1); }
       }
 
+      let selA = -1, selB = -1;
+      if (lpStartLine >= 0) {
+        selA = Math.min(lpStartLine, lpEndLine >= 0 ? lpEndLine : lpStartLine);
+        selB = Math.max(lpStartLine, lpEndLine >= 0 ? lpEndLine : lpStartLine);
+      }
+
       virtualRows.style.transform = `translateY(${firstVis * LINE_H}px)`;
       let html = "";
       for (let i = firstVis; i <= lastVis; i++) {
-        const isDel = delFrom !== -1 && i >= delFrom && i <= delTo;
-        html += `<div class="v-row${isDel ? " v-row-del" : ""}" data-ln="${i}"><span class="v-ln">${i + 1}</span><span class="v-code">${renderLineWithHighlights(vLines[i], i, lineStarts[i])}</span></div>`;
+        let cls = "v-row";
+        if (delFrom !== -1 && i >= delFrom && i <= delTo) cls += " v-row-del";
+        if (selA !== -1) {
+          if (i === selA || i === selB) cls += " v-row-sel-edge";
+          else if (i > selA && i < selB) cls += " v-row-sel-span";
+        }
+        html += `<div class="${cls}" data-ln="${i}"><span class="v-ln">${i + 1}</span><span class="v-code">${renderLineWithHighlights(vLines[i], i, lineStarts[i])}</span></div>`;
       }
       virtualRows.innerHTML = html;
     }
 
-    virtualScroller.addEventListener("scroll", scheduleVirtualRender, { passive: true });
-    window.addEventListener("resize", () => {
-      if (editorMode === "virtual") scheduleVirtualRender();
-      else if (editorMode === "normal") renderNormalVisibleLines();
-      else if (editorMode === "chunk") renderChunkLineNumbers();
-    }, { passive: true });
+    function getTouchRangeBounds() {
+      if (lpStartLine < 0 || !vLines.length) return null;
+      const max = vLines.length - 1;
+      const s = Math.max(0, Math.min(lpStartLine, max));
+      const e = lpEndLine >= 0 ? Math.max(0, Math.min(lpEndLine, max)) : s;
+      return { a: Math.min(s, e), b: Math.max(s, e) };
+    }
 
-    virtualRows.addEventListener("click", (e) => {
+    function updateTouchRangeBar() {
+      const bar = $("touchRangeBar");
+      if (lpStartLine < 0) {
+        bar.classList.add("hidden");
+        $("touchRangeRepRow").classList.add("hidden");
+        clearToolInput($("touchRangeRepInput"));
+        if (editorMode === "virtual") renderVirtualRows();
+        return;
+      }
+      const { a, b } = getTouchRangeBounds();
+      $("touchRangeInfo").textContent = lpEndLine < 0
+        ? `Ln ${a + 1} · Hold/tap 2nd`
+        : `Ln ${a + 1}–${b + 1} (${b - a + 1} ln)`;
+      bar.classList.remove("hidden");
+      if (editorMode === "virtual") renderVirtualRows();
+    }
+
+    function clearTouchRange(reRender = true) {
+      clearTimeout(lpHoldTimer);
+      lpHoldState = null;
+      lpStartLine = -1;
+      lpEndLine = -1;
+      $("touchRangeBar").classList.add("hidden");
+      $("touchRangeRepRow").classList.add("hidden");
+      clearToolInput($("touchRangeRepInput"));
+      if (reRender && editorMode === "virtual") renderVirtualRows();
+    }
+
+    function toggleTouchRangeLine(ln) {
+      if (!Number.isFinite(ln) || ln < 0 || ln >= vLines.length) return;
+      if (lpStartLine === ln) {
+        if (lpEndLine >= 0) { lpStartLine = lpEndLine; lpEndLine = -1; showToast("Start unselected"); }
+        else { clearTouchRange(true); showToast("Unselected"); return; }
+      } else if (lpEndLine === ln) {
+        lpEndLine = -1;
+        showToast("End unselected");
+      } else if (lpStartLine < 0) {
+        hideAllToolBars(true);
+        lpStartLine = ln;
+        lpEndLine = -1;
+        showToast(`Ln ${ln + 1} selected · Hold/tap 2nd`);
+      } else {
+        if (ln < lpStartLine) { lpEndLine = lpStartLine; lpStartLine = ln; }
+        else { lpEndLine = ln; }
+        const { a, b } = getTouchRangeBounds();
+        showToast(`Selected Ln ${a + 1}–${b + 1}`);
+      }
+      updateTouchRangeBar();
+    }
+
+    function startVirtualHold(ln, x, y) {
+      clearTimeout(lpHoldTimer);
+      lpHoldState = { ln, x, y, moved: false };
+      lpHoldTimer = setTimeout(() => {
+        if (!lpHoldState || lpHoldState.moved) return;
+        lpSuppressClickUntil = Date.now() + 500;
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+        toggleTouchRangeLine(lpHoldState.ln);
+        lpHoldState = null;
+      }, 950);
+    }
+
+    virtualRows.addEventListener("contextmenu", (e) => e.preventDefault());
+    virtualRows.addEventListener("touchstart", (e) => {
+      lpLastTouchTs = Date.now();
+      if (e.touches.length !== 1) return;
       const row = e.target.closest(".v-row");
       if (!row) return;
       const ln = parseInt(row.getAttribute("data-ln"), 10);
-      if (Number.isFinite(ln)) openChunkEditorAtLine(ln);
+      if (Number.isFinite(ln)) startVirtualHold(ln, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    virtualRows.addEventListener("touchmove", (e) => {
+      if (!lpHoldState || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - lpHoldState.x) > 10 || Math.abs(t.clientY - lpHoldState.y) > 10) {
+        lpHoldState.moved = true;
+        clearTimeout(lpHoldTimer);
+      }
+    }, { passive: true });
+    virtualRows.addEventListener("touchend", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+    virtualRows.addEventListener("touchcancel", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+
+    virtualRows.addEventListener("mousedown", (e) => {
+      if (Date.now() - lpLastTouchTs < 600 || e.button !== 0) return;
+      const row = e.target.closest(".v-row");
+      if (!row) return;
+      const ln = parseInt(row.getAttribute("data-ln"), 10);
+      if (Number.isFinite(ln)) startVirtualHold(ln, e.clientX, e.clientY);
     });
-    $("virtualEditChunkBtn").addEventListener("click", () => openChunkEditorAtLine(vLastAnchorLine + 5));
+    virtualRows.addEventListener("mousemove", (e) => {
+      if (!lpHoldState) return;
+      if (Math.abs(e.clientX - lpHoldState.x) > 10 || Math.abs(e.clientY - lpHoldState.y) > 10) {
+        lpHoldState.moved = true;
+        clearTimeout(lpHoldTimer);
+      }
+    });
+    virtualRows.addEventListener("mouseup", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+    virtualRows.addEventListener("mouseleave", () => { clearTimeout(lpHoldTimer); lpHoldState = null; });
+
+    $("touchRangeCopyBtn").addEventListener("click", async () => {
+      const b = getTouchRangeBounds();
+      if (!b) return;
+      const ok = await copyTextSafe(vLines.slice(b.a, b.b + 1).join("\n"));
+      showToast(ok ? `Copied ${b.b - b.a + 1} ln ✓` : "Copy blocked");
+    });
+    $("touchRangeRepToggleBtn").addEventListener("click", () => {
+      const hidden = $("touchRangeRepRow").classList.toggle("hidden");
+      if (!hidden) { $("touchRangeRepInput").dataset.clearing = "0"; $("touchRangeRepInput").focus(); }
+    });
+    $("touchRangeRepApplyBtn").addEventListener("click", () => {
+      const b = getTouchRangeBounds();
+      if (!b) return;
+      const before = vLines.join("\n");
+      const rep = normalizeNewlines($("touchRangeRepInput").value);
+      const repLines = rep === "" ? [] : rep.split("\n");
+      spliceLinesSafe(vLines, b.a, b.b - b.a + 1, repLines);
+      if (!vLines.length) vLines.push("");
+      const full = vLines.join("\n");
+      pushUndo(activeFile, before);
+      pushUndo(activeFile, full);
+      scheduleFileSave(getActiveSlot().id, activeFile, full);
+      clearTouchRange(false);
+      setDocText(full, { scrollToLine: Math.max(0, b.a - 2) });
+      showToast("Replaced block ✓");
+    });
+    $("touchRangeDelBtn").addEventListener("click", () => {
+      const b = getTouchRangeBounds();
+      if (!b) return;
+      const count = b.b - b.a + 1;
+      const before = vLines.join("\n");
+      spliceLinesSafe(vLines, b.a, count, []);
+      if (!vLines.length) vLines.push("");
+      const full = vLines.join("\n");
+      pushUndo(activeFile, before);
+      pushUndo(activeFile, full);
+      scheduleFileSave(getActiveSlot().id, activeFile, full);
+      clearTouchRange(false);
+      setDocText(full, { scrollToLine: Math.max(0, b.a - 2) });
+      showToast(`Deleted ${count} ln ✓`);
+    });
+    $("touchRangeClearBtn").addEventListener("click", () => {
+      clearTouchRange(true);
+      showToast("Unselected");
+    });
+
+    virtualRows.addEventListener("click", (e) => {
+      if (Date.now() < lpSuppressClickUntil) return;
+      const row = e.target.closest(".v-row");
+      if (!row) return;
+      const ln = parseInt(row.getAttribute("data-ln"), 10);
+      if (!Number.isFinite(ln)) return;
+      if (lpStartLine >= 0) { toggleTouchRangeLine(ln); return; }
+      openChunkEditorAtLine(ln);
+    });
+    $("virtualEditChunkBtn").addEventListener("click", () => openChunkEditorAtLine(vLastAnchorLine));
+    $("virtualFullEditBtn").addEventListener("click", () => {
+      if (!vLines.length) vLines = [""];
+      openChunkEditorAtLine(vLastAnchorLine, 0, vLines.length);
+      if (vLines.length > 2000) showToast(`Full file loaded (${vLines.length} lines · no limit)`);
+    });
     $("virtualJumpBtn").addEventListener("click", async () => {
       const raw = await showCozyPopup({ title: "Go to Line", message: `Jump to any line (1 to ${vLines.length})`, icon: "🎯", mode: "prompt", defaultValue: String(vLastAnchorLine + 1), confirmText: "Jump" });
       const target = parseInt(raw, 10);
@@ -2162,32 +2482,32 @@ Try these inside this preview:
       renderVirtualRows();
     });
 
-    /* Chunk Editor (80-line smooth window inside huge files) */
-    function openChunkEditorAtLine(lineIdx) {
+    /* Full-File Editor (Zero line-window limit — tap any line to edit everything smoothly!) */
+    function openChunkEditorAtLine(lineIdx, customStart = null, customEnd = null) {
+      clearTimeout(chunkSyncTimer);
       if (!vLines.length) vLines = [""];
       const clamped = Math.max(0, Math.min(lineIdx, vLines.length - 1));
-      if (vLines[clamped].length > 3500) {
-        chunkStart = clamped; chunkEnd = clamped + 1;
+      if (customStart !== null && customEnd !== null) {
+        chunkStart = Math.max(0, Math.min(customStart, vLines.length - 1));
+        chunkEnd = Math.max(chunkStart + 1, Math.min(customEnd, vLines.length));
       } else {
-        chunkStart = Math.max(0, clamped - 25);
-        chunkEnd = Math.min(vLines.length, chunkStart + CHUNK_SIZE);
-        let bytes = 0, actualEnd = chunkStart;
-        for (let i = chunkStart; i < chunkEnd; i++) {
-          if (actualEnd > clamped && bytes + vLines[i].length > 10000) break;
-          bytes += vLines[i].length + 1; actualEnd = i + 1;
-        }
-        chunkEnd = Math.max(clamped + 1, actualEnd);
+        chunkStart = 0;
+        chunkEnd = vLines.length;
       }
       chunkDirty = false;
       chunkTextarea.classList.toggle("word-wrap", codeEditor.classList.contains("word-wrap"));
       chunkLineNumbers.classList.toggle("hidden", codeEditor.classList.contains("word-wrap"));
-      chunkTextarea.value = vLines.slice(chunkStart, chunkEnd).join("\n");
-      chunkHeaderTitle.textContent = `Editing Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
+      chunkTextarea.value = (chunkStart === 0 && chunkEnd >= vLines.length)
+        ? vLines.join("\n")
+        : vLines.slice(chunkStart, chunkEnd).join("\n");
+      chunkHeaderTitle.textContent = (chunkStart === 0 && chunkEnd >= vLines.length)
+        ? `All ${vLines.length} lines`
+        : `Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
       showOnlyEditorView("chunk");
       renderChunkLineNumbers();
-      let caretPos = 0;
-      for (let i = chunkStart; i < clamped; i++) caretPos += vLines[i].length + 1;
+      const caretPos = Math.max(0, (lineStarts[clamped] || 0) - (lineStarts[chunkStart] || 0));
       setTimeout(() => {
+        if (editorMode !== "chunk") return;
         chunkTextarea.focus();
         chunkTextarea.setSelectionRange(caretPos, caretPos);
         chunkTextarea.scrollTop = Math.max(0, (clamped - chunkStart) * LINE_H - (chunkTextarea.clientHeight || 300) * 0.35);
@@ -2209,11 +2529,16 @@ Try these inside this preview:
     }
 
     function commitChunkInternal(closeView = false) {
+      clearTimeout(chunkSyncTimer);
       if (editorMode !== "chunk") return;
       if (chunkDirty) {
         const before = vLines.join("\n");
         const edited = normalizeNewlines(chunkTextarea.value).split("\n");
-        vLines.splice(chunkStart, chunkEnd - chunkStart, ...edited);
+        if (chunkStart === 0 && chunkEnd === vLines.length) {
+          vLines = edited;
+        } else {
+          spliceLinesSafe(vLines, chunkStart, chunkEnd - chunkStart, edited);
+        }
         chunkEnd = chunkStart + edited.length;
         chunkDirty = false;
         const full = vLines.join("\n");
@@ -2222,51 +2547,71 @@ Try these inside this preview:
         scheduleFileSave(getActiveSlot().id, activeFile, full);
         virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
         virtualMeta.textContent = `Fast View · ${vLines.length} lines · Tap to edit`;
-        chunkHeaderTitle.textContent = `Editing Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
+        chunkHeaderTitle.textContent = (chunkStart === 0 && chunkEnd >= vLines.length)
+          ? `All ${vLines.length} lines`
+          : `Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
       }
       if (closeView) {
         chunkTextarea.blur();
-        const anchor = chunkStart;
+        const anchor = Math.max(0, Math.floor((chunkTextarea.scrollTop || 0) / LINE_H) + chunkStart);
         showOnlyEditorView("virtual");
-        virtualScroller.scrollTop = Math.max(0, anchor * LINE_H - 40);
+        virtualScroller.scrollTop = Math.max(0, anchor * LINE_H);
         renderVirtualRows();
       }
     }
 
-    let chunkSyncTimer = null;
-    chunkTextarea.addEventListener("input", () => {
-      const val = chunkTextarea.value;
-      if (val.length > 22000) {
-        const st = chunkTextarea.selectionStart || 0;
-        const relLn = countLinesFast(val.slice(0, st)) - 1;
-        chunkTextarea.blur();
-        vLines.splice(chunkStart, chunkEnd - chunkStart, ...normalizeNewlines(val).split("\n"));
-        const full = vLines.join("\n");
-        files[activeFile] = full; rebuildLineStarts();
-        scheduleFileSave(getActiveSlot().id, activeFile, full);
-        chunkDirty = false;
-        virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
-        virtualMeta.textContent = `Fast View · ${vLines.length} lines · Tap to edit`;
-        showOnlyEditorView("virtual");
-        virtualScroller.scrollTop = Math.max(0, (chunkStart + relLn) * LINE_H - 40);
-        renderVirtualRows();
-        showToast(`Fast loaded ${vLines.length} lines`);
-        return;
-      }
-      chunkDirty = true;
-      clearTimeout(chunkSyncTimer);
-      chunkSyncTimer = setTimeout(() => { renderChunkLineNumbers(); commitChunkInternal(false); }, 350);
+    /* Track exact selection (supports multi-line blocks up to 20,000 chars) */
+    function captureSelectionFrom(el) {
+      if (!el) return;
+      const s = el.selectionStart || 0;
+      const en = el.selectionEnd || 0;
+      if (en <= s) return;
+      const txt = el.value.slice(s, en);
+      if (!txt || txt.length > 20000) return;
+      const baseOff = el === chunkTextarea ? (lineStarts[chunkStart] || 0) : 0;
+      lastEditorSel = { text: txt, len: en - s, docOffset: baseOff + s, file: activeFile, ts: Date.now() };
+    }
+    ["pointerup", "touchend", "keyup"].forEach((ev) => {
+      codeEditor.addEventListener(ev, () => captureSelectionFrom(codeEditor), { passive: true });
+      chunkTextarea.addEventListener(ev, () => captureSelectionFrom(chunkTextarea), { passive: true });
+    });
+    document.addEventListener("selectionchange", () => {
+      const ae = document.activeElement;
+      if (ae === codeEditor || ae === chunkTextarea) captureSelectionFrom(ae);
     });
 
-    chunkTextarea.addEventListener("paste", (e) => {
-      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
-      if (!pasted || pasted.length < 4000) return;
-      e.preventDefault();
-      const s = chunkTextarea.selectionStart || 0, en = chunkTextarea.selectionEnd || 0;
+    /* Guarded full-file input handler (prevents ghost block duplication) */
+    chunkTextarea.addEventListener("input", () => {
+      if (editorMode !== "chunk") return;
+      chunkDirty = true;
+      clearTimeout(chunkSyncTimer);
+      const waitMs = (chunkEnd - chunkStart > 800) ? 1400 : 400;
+      chunkSyncTimer = setTimeout(() => {
+        if (editorMode !== "chunk") return;
+        renderChunkLineNumbers();
+        commitChunkInternal(false);
+      }, waitMs);
+    });
+
+    function handleChunkLargeInsert(pasted, ev) {
+      if (editorMode !== "chunk" || !pasted || pasted.length < 25000) return false;
+      const now = Date.now();
+      if (now - lastPasteTs < 250) { ev.preventDefault(); return true; }
+      ev.preventDefault();
+      lastPasteTs = now;
+      clearTimeout(chunkSyncTimer);
+      const s = chunkTextarea.selectionStart || 0;
+      const en = chunkTextarea.selectionEnd || 0;
       const merged = chunkTextarea.value.slice(0, s) + normalizeNewlines(pasted) + chunkTextarea.value.slice(en);
       chunkTextarea.blur();
       const before = vLines.join("\n");
-      vLines.splice(chunkStart, chunkEnd - chunkStart, ...merged.split("\n"));
+      const edited = merged.split("\n");
+      if (chunkStart === 0 && chunkEnd === vLines.length) {
+        vLines = edited;
+      } else {
+        spliceLinesSafe(vLines, chunkStart, chunkEnd - chunkStart, edited);
+      }
+      chunkEnd = chunkStart + edited.length;
       const full = vLines.join("\n");
       files[activeFile] = full; rebuildLineStarts(); pushUndo(activeFile, before); pushUndo(activeFile, full);
       scheduleFileSave(getActiveSlot().id, activeFile, full);
@@ -2274,11 +2619,42 @@ Try these inside this preview:
       virtualSpacer.style.height = `${Math.max(1, vLines.length) * LINE_H}px`;
       virtualMeta.textContent = `Fast View · ${vLines.length} lines · Tap to edit`;
       showOnlyEditorView("virtual"); renderVirtualRows();
-      showToast(`Pasted instantly (${vLines.length} lines)`);
+      showToast(`Pasted safely (${vLines.length} lines)`);
+      return true;
+    }
+
+    chunkTextarea.addEventListener("beforeinput", (e) => {
+      if (e.defaultPrevented || editorMode !== "chunk") return;
+      if (e.inputType === "insertFromPaste" || e.inputType === "insertText" || e.inputType === "insertReplacementText") {
+        const txt = e.data || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
+        if (txt && txt.length >= 25000) handleChunkLargeInsert(txt, e);
+      }
+    });
+
+    chunkTextarea.addEventListener("paste", (e) => {
+      if (e.defaultPrevented) return;
+      if (editorMode !== "chunk") { e.preventDefault(); return; }
+      const pasted = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+      if (pasted && pasted.length >= 25000) handleChunkLargeInsert(pasted, e);
     });
 
     chunkTextarea.addEventListener("scroll", () => renderChunkLineNumbers(), { passive: true });
     $("chunkDoneBtn").addEventListener("click", () => commitChunkInternal(true));
+    $("chunkExpandBtn").addEventListener("click", () => {
+      commitChunkInternal(false);
+      if (chunkStart === 0 && chunkEnd >= vLines.length) return showToast("Full file already loaded");
+      const nextStart = Math.max(0, chunkStart - EXPAND_STEP);
+      const nextEnd = Math.min(vLines.length, chunkEnd + EXPAND_STEP);
+      openChunkEditorAtLine(chunkStart, nextStart, nextEnd);
+      showToast(`Expanded: Ln ${nextStart + 1}–${nextEnd}`);
+    });
+    $("chunkAllBtn").addEventListener("click", () => {
+      commitChunkInternal(false);
+      if (chunkStart === 0 && chunkEnd >= vLines.length) return showToast("Full file already loaded");
+      const keepLine = chunkStart;
+      openChunkEditorAtLine(keepLine, 0, vLines.length);
+      showToast(`All ${vLines.length} lines loaded (no limit)`);
+    });
     $("chunkPrevBtn").addEventListener("click", () => {
       commitChunkInternal(false);
       if (chunkStart <= 0) return showToast("Already at line 1");
@@ -2290,14 +2666,17 @@ Try these inside this preview:
       openChunkEditorAtLine(Math.min(vLines.length - 1, chunkEnd + Math.floor(CHUNK_SIZE * 0.3)));
     });
 
-    /* Fast Large-Paste Intercept (Native keyboard paste stays fast & clean!) */
+    /* Fast Large-Paste Intercept in Normal Mode with double-event dedupe & editorMode guard */
     function interceptLargeInsert(rawText, start, end, ev) {
-      if (!rawText) return false;
+      if (editorMode !== "normal" || !rawText) return false;
+      const now = Date.now();
+      if (now - lastPasteTs < 250) { ev.preventDefault(); return true; }
       const cur = codeEditor.value || "";
       const projected = cur.length - (end - start) + rawText.length;
       const isLarge = rawText.length >= 2000 || projected >= VIRTUAL_CHAR_THRESHOLD || countLinesUpTo(rawText, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD || countLinesUpTo(cur, VIRTUAL_LINE_THRESHOLD + 1) + countLinesUpTo(rawText, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD;
       if (!isLarge) return false;
       ev.preventDefault();
+      lastPasteTs = now;
       const next = normalizeNewlines(cur.slice(0, start) + rawText + cur.slice(end));
       codeEditor.blur(); pushUndo(activeFile, cur);
       setDocText(next, { forceVirtual: true, resetScroll: cur.length === 0 });
@@ -2307,18 +2686,22 @@ Try these inside this preview:
     }
 
     codeEditor.addEventListener("beforeinput", (e) => {
+      if (e.defaultPrevented || editorMode !== "normal") return;
       if (e.inputType === "insertFromPaste" || e.inputType === "insertText" || e.inputType === "insertReplacementText") {
         const txt = e.data || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
         if (txt && txt.length >= 1500) interceptLargeInsert(txt, codeEditor.selectionStart || 0, codeEditor.selectionEnd || 0, e);
       }
     });
     codeEditor.addEventListener("paste", (e) => {
+      if (e.defaultPrevented) return;
+      if (editorMode !== "normal") { e.preventDefault(); return; }
       const txt = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
       if (txt) interceptLargeInsert(txt, codeEditor.selectionStart || 0, codeEditor.selectionEnd || 0, e);
     });
 
     let normalLineTimer = null;
     codeEditor.addEventListener("input", () => {
+      if (editorMode !== "normal") return;
       const val = codeEditor.value;
       if (shouldUseVirtual(val)) {
         const before = files[activeFile] || "";
@@ -2389,14 +2772,14 @@ Try these inside this preview:
       setDocText(next); scheduleFileSave(getActiveSlot().id, activeFile, next); showToast("Redone");
     });
 
-    /* Sections */
+    /* Sections (Rename, Switch, Delete — Complete & Fixed!) */
     function getSlotName(idx) { return workspaces[idx]?.name?.trim() || `Section ${idx + 1}`; }
     function updateSlotBarUI() {
       workspaceSlotLabel.textContent = `${getSlotName(currentSlotIndex)} (${currentSlotIndex + 1}/${workspaces.length})`;
       prevSlotBtn.classList.toggle("hidden", currentSlotIndex === 0);
     }
     async function renameCurrentSection() {
-      const next = await showCozyPopup({ title: "Rename Section", message: "Give this workspace section a cozy name:", icon: "✏️", mode: "prompt", defaultValue: getSlotName(currentSlotIndex), confirmText: "Save" });
+      const next = await showCozyPopup({ title: "Rename Section", message: "Give this workspace section a custom name:", icon: "✏️", mode: "prompt", defaultValue: getSlotName(currentSlotIndex), confirmText: "Save" });
       if (next === null) return;
       getActiveSlot().name = next.trim() || `Section ${currentSlotIndex + 1}`;
       updateSlotBarUI(); persistMeta(); showToast(`Renamed to ${getActiveSlot().name}`);
@@ -2423,11 +2806,13 @@ Try these inside this preview:
     }
 
     function deleteCurrentSection() {
-      if (editorMode === "chunk") chunkDirty = false;
+      clearTimeout(chunkSyncTimer);
+      if (editorMode === "chunk") { chunkDirty = false; chunkTextarea.value = ""; }
       const s = getActiveSlot();
       for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
       if (workspaces.length <= 1) {
-        workspaces[0] = createSlotMeta("Section 1"); currentSlotIndex = 0;
+        workspaces[0] = createSlotMeta("Section 1");
+        currentSlotIndex = 0;
         files = { "index.html": "", "style.css": "", "script.js": "" };
         for (const p of workspaces[0].fileList) idbSet(getFileKey(workspaces[0].id, p), "");
       } else {
@@ -2436,41 +2821,141 @@ Try these inside this preview:
         files = {};
       }
       const next = getActiveSlot();
-      emptyFolders = [...(next.emptyFolders || [])]; expandedFolders = new Set(next.expandedFolders || []);
+      emptyFolders = [...(next.emptyFolders || [])];
+      expandedFolders = new Set(next.expandedFolders || []);
       activeFile = next.activeFile && next.fileList.includes(next.activeFile) ? next.activeFile : findEntryHtml() || next.fileList[0];
-      updateSlotBarUI(); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      updateSlotBarUI();
+      renderFileTree();
+      openFile(activeFile, { syncTree: false, persistMetaNow: true });
       showToast("Section deleted");
     }
+
     prevSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex - 1, false); });
     nextSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex + 1, true); });
 
-    /* Tools: Copy All, Delete Lines, Find & Replace, Delete Range */
+    /* Tools: Copy All, Clear All, Delete Lines, Find & Replace, Range Copy/Replace/Delete */
+    /* IME-safe clear defeats Samsung Keyboard / Android Chrome re-inserting composing text */
+    function clearToolInput(el) {
+      if (!el) return;
+      el.dataset.clearing = "1";
+      try { el.blur(); } catch (e) {}
+      el.value = "";
+      el.setAttribute("value", "");
+      requestAnimationFrame(() => {
+        if (el.dataset.clearing === "1" && document.activeElement !== el) {
+          el.value = "";
+          el.setAttribute("value", "");
+        }
+      });
+      setTimeout(() => {
+        if (el.dataset.clearing === "1" && document.activeElement !== el) {
+          el.value = "";
+          el.setAttribute("value", "");
+          el.dataset.clearing = "0";
+        }
+      }, 120);
+    }
+
+    document.querySelectorAll(".tool-strip-bar input").forEach((inp) => {
+      inp.addEventListener("focus", () => { inp.dataset.clearing = "0"; });
+      inp.addEventListener("input", (e) => {
+        if (inp.dataset.clearing === "1") {
+          inp.value = "";
+          e.stopImmediatePropagation();
+        }
+      });
+    });
+
+    function clearFindInputsAndState() {
+      clearTimeout(findTimer);
+      clearToolInput($("findInput"));
+      clearToolInput($("replaceInput"));
+      $("findCount").textContent = "0/0";
+      $("replaceRow").classList.add("hidden");
+      repAll = false;
+      $("replaceAllToggleBtn").classList.remove("active");
+      findMatches = [];
+      findIdx = -1;
+      findQueryLen = 0;
+    }
+
+    function clearRangeInputsAndState() {
+      clearToolInput($("rangeStartInput"));
+      clearToolInput($("rangeEndInput"));
+      clearToolInput($("rangeReplaceInput"));
+      $("rangeReplaceRow").classList.add("hidden");
+      $("rangeStartCount").textContent = "0/0";
+      $("rangeEndCount").textContent = "0/0";
+      $("rangeSpanInfo").textContent = "Select start & end";
+      rangeStartMatches = [];
+      rangeStartIdx = -1;
+      rangeEndMatches = [];
+      rangeEndIdx = -1;
+      pinnedStartOffset = -1;
+      pinnedStartLen = 0;
+      pinnedEndOffset = -1;
+      pinnedEndLen = 0;
+    }
+
     function hideAllToolBars(clearHighlight = true) {
+      clearTimeout(findTimer);
       $("findBar").classList.add("hidden"); $("replaceRow").classList.add("hidden");
-      $("rangeBar").classList.add("hidden"); $("rangeEndRow").classList.add("hidden");
+      $("rangeBar").classList.add("hidden"); $("rangeReplaceRow").classList.add("hidden");
       $("deleteLinesBar").classList.add("hidden");
       if (clearHighlight) {
-        activeToolMode = null; findMatches = []; findIdx = -1; findQueryLen = 0;
-        rangeStartMatches = []; rangeStartIdx = -1; rangeEndMatches = []; rangeEndIdx = -1;
+        activeToolMode = null;
+        clearFindInputsAndState();
+        clearRangeInputsAndState();
+        clearTouchRange(false);
+        clearToolInput($("lineFromInput"));
+        clearToolInput($("lineToInput"));
+        $("lineRangeInfo").textContent = "0 lines";
         if (editorMode === "virtual") renderVirtualRows();
         else if (editorMode === "normal") refreshNormalHighlights();
       }
     }
 
-    $("menuCopyAllBtn").addEventListener("click", () => {
+    function closeWaDropdown() {
       waDropdown.classList.add("hidden");
+      moreMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    $("menuCopyAllBtn").addEventListener("click", async () => {
+      closeWaDropdown();
       if (editorMode === "asset") return showToast("Binary file cannot be copied");
       const text = getCurrentDocText() || "";
-      const helper = document.createElement("textarea");
-      helper.value = text; helper.style.position = "fixed"; helper.style.opacity = "0";
-      document.body.appendChild(helper); helper.select();
-      try { document.execCommand("copy"); } catch (e) {}
-      helper.remove();
-      showToast(`Copied ${activeFile.split("/").pop()} ✓`);
+      const ok = await copyTextSafe(text);
+      showToast(ok ? `Copied ${activeFile.split("/").pop()} ✓` : "Copy blocked by browser");
+    });
+
+    $("menuClearAllBtn").addEventListener("click", async () => {
+      closeWaDropdown();
+      if (editorMode === "asset") return showToast("Open a code file first");
+      if (!(await showCozyPopup({
+        title: "Clear All Code?",
+        message: `Remove all code inside ${activeFile.split("/").pop()}? You can restore it anytime with Undo.`,
+        icon: "🧹",
+        tone: "danger",
+        mode: "confirm",
+        confirmText: "Clear All"
+      }))) return;
+      const before = getCurrentDocText() || "";
+      pushUndo(activeFile, before);
+      lastEditorSel = null;
+      hideAllToolBars(true);
+      clearTimeout(chunkSyncTimer);
+      chunkDirty = false;
+      vLines = [""]; lineStarts = [0];
+      setDocText("", { resetScroll: true });
+      pushUndo(activeFile, "");
+      idbSet(getFileKey(getActiveSlot().id, activeFile), "");
+      showToast(`Cleared ${activeFile.split("/").pop()} · Undo to restore`);
     });
 
     function updateDeleteLinesPreview() {
-      const total = editorMode === "virtual" ? vLines.length : countLinesFast(codeEditor.value || "");
+      const total = editorMode === "virtual"
+        ? vLines.length
+        : (editorMode === "chunk" ? countLinesFast(chunkTextarea.value || "") : countLinesFast(codeEditor.value || ""));
       const fromLn = parseInt($("lineFromInput").value, 10);
       const toLn = parseInt($("lineToInput").value || fromLn, 10);
       if (!fromLn || !toLn || fromLn < 1 || toLn < fromLn || fromLn > total) {
@@ -2479,6 +2964,7 @@ Try these inside this preview:
         const clTo = Math.min(toLn, total);
         $("lineRangeInfo").textContent = `${clTo - fromLn + 1} ln`;
         if (editorMode === "virtual") virtualScroller.scrollTop = Math.max(0, (fromLn - 1) * LINE_H - (virtualScroller.clientHeight || 400) * 0.3);
+        else if (editorMode === "chunk") { chunkTextarea.scrollTop = Math.max(0, (fromLn - 1 - chunkStart) * LINE_H - (chunkTextarea.clientHeight || 400) * 0.3); renderChunkLineNumbers(); }
         else codeEditor.scrollTop = Math.max(0, (fromLn - 1) * LINE_H - (codeEditor.clientHeight || 400) * 0.3);
       }
       if (editorMode === "virtual") renderVirtualRows();
@@ -2486,10 +2972,12 @@ Try these inside this preview:
     }
 
     $("menuDeleteLinesBtn").addEventListener("click", () => {
-      waDropdown.classList.add("hidden");
+      closeWaDropdown();
       if (editorMode === "asset") return showToast("Open a code file first");
       if (editorMode === "chunk") commitChunkInternal(true);
       hideAllToolBars(true); activeToolMode = "deleteLines";
+      $("lineFromInput").dataset.clearing = "0";
+      $("lineToInput").dataset.clearing = "0";
       $("deleteLinesBar").classList.remove("hidden");
       $("lineFromInput").value = ""; $("lineToInput").value = ""; $("lineRangeInfo").textContent = "0 lines";
       $("lineFromInput").focus();
@@ -2503,9 +2991,11 @@ Try these inside this preview:
       const toLn = parseInt($("lineToInput").value || fromLn, 10);
       if (!fromLn || !toLn || fromLn < 1 || toLn < fromLn || fromLn > lines.length) return showToast(`Valid lines: 1–${lines.length}`);
       const end = Math.min(toLn, lines.length);
-      pushUndo(activeFile, full); lines.splice(fromLn - 1, end - fromLn + 1);
+      pushUndo(activeFile, full);
+      spliceLinesSafe(lines, fromLn - 1, end - fromLn + 1, []);
       if (!lines.length) lines.push("");
       const updated = lines.join("\n");
+      lastEditorSel = null;
       hideAllToolBars(true); setDocText(updated, { scrollToLine: Math.max(0, fromLn - 3) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
       showToast(`Deleted lines ${fromLn}–${end}`);
@@ -2516,6 +3006,10 @@ Try these inside this preview:
         const { line } = offsetToLineCol(offset);
         virtualScroller.scrollTop = Math.max(0, line * LINE_H - (virtualScroller.clientHeight || 400) * 0.35);
         renderVirtualRows();
+      } else if (editorMode === "chunk") {
+        const line = countLinesFast((chunkTextarea.value || "").slice(0, Math.max(0, offset - (lineStarts[chunkStart] || 0)))) - 1;
+        chunkTextarea.scrollTop = Math.max(0, line * LINE_H - (chunkTextarea.clientHeight || 400) * 0.35);
+        renderChunkLineNumbers();
       } else if (editorMode === "normal") {
         const line = countLinesFast((codeEditor.value || "").slice(0, offset)) - 1;
         codeEditor.scrollTop = Math.max(0, line * LINE_H - (codeEditor.clientHeight || 400) * 0.35);
@@ -2542,90 +3036,250 @@ Try these inside this preview:
     }
 
     $("menuFindBtn").addEventListener("click", () => {
-      waDropdown.classList.add("hidden");
+      closeWaDropdown();
       if (editorMode === "asset") return showToast("Open a code file first");
       if (editorMode === "chunk") commitChunkInternal(true);
       hideAllToolBars(true); activeToolMode = "find";
-      $("findBar").classList.remove("hidden"); $("findInput").focus(); runFind(true);
+      $("findInput").dataset.clearing = "0";
+      $("replaceInput").dataset.clearing = "0";
+      $("findBar").classList.remove("hidden"); $("findInput").focus();
     });
     $("closeFindBtn").addEventListener("click", () => hideAllToolBars(true));
-    let findTimer = null;
     $("findInput").addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(() => runFind(true), 90); });
     $("findNextBtn").addEventListener("click", (e) => { e.preventDefault(); if (!findMatches.length) return; findIdx = (findIdx + 1) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; scrollToOffset(findMatches[findIdx]); });
     $("findPrevBtn").addEventListener("click", (e) => { e.preventDefault(); if (!findMatches.length) return; findIdx = (findIdx - 1 + findMatches.length) % findMatches.length; $("findCount").textContent = `${findIdx + 1}/${findMatches.length}`; scrollToOffset(findMatches[findIdx]); });
     $("replaceAllToggleBtn").addEventListener("click", (e) => { repAll = !repAll; e.currentTarget.classList.toggle("active", repAll); });
-    $("toggleReplaceRowBtn").addEventListener("click", () => { const h = $("replaceRow").classList.toggle("hidden"); if (!h) $("replaceInput").focus(); });
+    $("toggleReplaceRowBtn").addEventListener("click", () => {
+      const h = $("replaceRow").classList.toggle("hidden");
+      if (!h) { $("replaceInput").dataset.clearing = "0"; $("replaceInput").focus(); }
+    });
     $("executeReplaceBtn").addEventListener("click", () => {
+      clearTimeout(findTimer);
       const q = $("findInput").value, rep = $("replaceInput").value;
-      if (!q || !findMatches.length) return;
+      if (!q || !findMatches.length) return showToast("No match to replace");
       const full = getCurrentDocText(); pushUndo(activeFile, full);
       let updated = full, count = 1;
+      const targetPos = findIdx >= 0 && findMatches[findIdx] !== undefined ? findMatches[findIdx] : 0;
+      const targetLine = countLinesBetween(full, 0, targetPos) - 1;
+      const wasAll = repAll;
       if (repAll) { count = findMatches.length; updated = full.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), () => rep); }
       else if (findIdx >= 0 && findIdx < findMatches.length) { const p = findMatches[findIdx]; updated = full.slice(0, p) + rep + full.slice(p + q.length); }
-      setDocText(updated); pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
-      runFind(false); showToast(repAll ? `Replaced ${count} matches` : "Replaced 1 match");
+      setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
+      pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      clearFindInputsAndState();
+      if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
+      showToast(wasAll ? `Replaced ${count} matches` : "Replaced 1 match");
     });
 
-    function runRangeStartSearch(resetIdx = true) {
+    function previewSelLabel(raw) {
+      return raw.indexOf("\n") !== -1
+        ? `${raw.split("\n")[0].slice(0, 32)}… (${countLinesFast(raw)} ln)`
+        : raw;
+    }
+
+    function getActiveRangeBounds() {
+      const full = getCurrentDocText() || "";
+      let sPos = -1, ePos = -1;
+
+      if (pinnedStartOffset >= 0 && pinnedStartLen > 0) {
+        sPos = pinnedStartOffset;
+      } else {
+        const sQ = $("rangeStartInput").value;
+        if (sQ && rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) {
+          sPos = rangeStartMatches[rangeStartIdx];
+        }
+      }
+
+      if (pinnedEndOffset >= 0 && pinnedEndLen > 0) {
+        ePos = pinnedEndOffset + pinnedEndLen;
+      } else {
+        const eQ = $("rangeEndInput").value;
+        if (eQ && rangeEndIdx >= 0 && rangeEndIdx < rangeEndMatches.length) {
+          ePos = rangeEndMatches[rangeEndIdx] + eQ.length;
+        }
+      }
+
+      if (sPos < 0 || ePos < 0 || sPos > full.length || ePos > full.length) return null;
+      if (ePos <= sPos) return { invalidOrder: true, full };
+      return { sPos, ePos, full };
+    }
+
+    function updateRangeSpanInfo() {
+      const bounds = getActiveRangeBounds();
+      if (!bounds) {
+        $("rangeSpanInfo").textContent = "Select start & end";
+        return;
+      }
+      if (bounds.invalidOrder) {
+        $("rangeSpanInfo").textContent = "End must be after Start";
+        return;
+      }
+      const lnCount = countLinesBetween(bounds.full, bounds.sPos, bounds.ePos);
+      $("rangeSpanInfo").textContent = `${lnCount} ln · ${bounds.ePos - bounds.sPos} ch`;
+    }
+
+    function runRangeStartSearch(resetIdx = true, skipScroll = false) {
+      if (pinnedStartOffset >= 0 && pinnedStartLen > 0) {
+        $("rangeStartCount").textContent = "pin";
+        runRangeEndSearch(true, true);
+        return;
+      }
       const q = $("rangeStartInput").value, text = getCurrentDocText() || "";
       rangeStartMatches = [];
       if (q) { let pos = 0; while ((pos = text.indexOf(q, pos)) !== -1) { rangeStartMatches.push(pos); pos += Math.max(1, q.length); if (rangeStartMatches.length >= 5000) break; } }
       if (!rangeStartMatches.length) { rangeStartIdx = -1; $("rangeStartCount").textContent = "0/0"; }
-      else { if (resetIdx || rangeStartIdx < 0 || rangeStartIdx >= rangeStartMatches.length) rangeStartIdx = 0; $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`; scrollToOffset(rangeStartMatches[rangeStartIdx]); }
-      runRangeEndSearch(true);
+      else {
+        if (resetIdx || rangeStartIdx < 0 || rangeStartIdx >= rangeStartMatches.length) rangeStartIdx = 0;
+        $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`;
+        if (!skipScroll) scrollToOffset(rangeStartMatches[rangeStartIdx]);
+      }
+      runRangeEndSearch(true, skipScroll);
     }
-    function runRangeEndSearch(resetIdx = true) {
+
+    function runRangeEndSearch(resetIdx = true, skipScroll = false) {
+      if (pinnedEndOffset >= 0 && pinnedEndLen > 0) {
+        $("rangeEndCount").textContent = "pin";
+        updateRangeSpanInfo();
+        if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
+        return;
+      }
       const sQ = $("rangeStartInput").value, eQ = $("rangeEndInput").value, text = getCurrentDocText() || "";
+      const sBase = (pinnedStartOffset >= 0 && pinnedStartLen > 0)
+        ? (pinnedStartOffset + pinnedStartLen)
+        : ((rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) ? (rangeStartMatches[rangeStartIdx] + sQ.length) : -1);
       rangeEndMatches = [];
-      if (eQ && rangeStartIdx >= 0 && rangeStartIdx < rangeStartMatches.length) {
-        let pos = rangeStartMatches[rangeStartIdx] + sQ.length;
+      if (eQ && sBase >= 0) {
+        let pos = sBase;
         while ((pos = text.indexOf(eQ, pos)) !== -1) { rangeEndMatches.push(pos); pos += Math.max(1, eQ.length); if (rangeEndMatches.length >= 5000) break; }
       }
       if (!rangeEndMatches.length) { rangeEndIdx = -1; $("rangeEndCount").textContent = "0/0"; }
-      else { if (resetIdx || rangeEndIdx < 0 || rangeEndIdx >= rangeEndMatches.length) rangeEndIdx = 0; $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`; if (!$("rangeEndRow").classList.contains("hidden")) scrollToOffset(rangeEndMatches[rangeEndIdx]); }
+      else {
+        if (resetIdx || rangeEndIdx < 0 || rangeEndIdx >= rangeEndMatches.length) rangeEndIdx = 0;
+        $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`;
+        if (eQ && !skipScroll) scrollToOffset(rangeEndMatches[rangeEndIdx]);
+      }
+      updateRangeSpanInfo();
       if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
     }
 
+    function applyRangeSelectionFromCache(which) {
+      if (!lastEditorSel || lastEditorSel.file !== activeFile || !lastEditorSel.text) {
+        return showToast("Select some text in code first");
+      }
+      if (editorMode === "chunk") commitChunkInternal(false);
+      if (which === "start") {
+        pinnedStartOffset = lastEditorSel.docOffset;
+        pinnedStartLen = lastEditorSel.len;
+        $("rangeStartInput").dataset.clearing = "0";
+        $("rangeStartInput").value = previewSelLabel(lastEditorSel.text);
+        $("rangeStartCount").textContent = "pin";
+        updateRangeSpanInfo();
+        if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
+        showToast("Start marked · Now select End");
+      } else {
+        pinnedEndOffset = lastEditorSel.docOffset;
+        pinnedEndLen = lastEditorSel.len;
+        $("rangeEndInput").dataset.clearing = "0";
+        $("rangeEndInput").value = previewSelLabel(lastEditorSel.text);
+        $("rangeEndCount").textContent = "pin";
+        updateRangeSpanInfo();
+        if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
+        const b = getActiveRangeBounds();
+        if (b && b.invalidOrder) showToast("End must come after Start");
+        else if (b) showToast(`Range ready: ${countLinesBetween(b.full, b.sPos, b.ePos)} ln`);
+      }
+    }
+
     $("menuDeleteRangeBtn").addEventListener("click", () => {
-      waDropdown.classList.add("hidden");
+      closeWaDropdown();
       if (editorMode === "asset") return showToast("Open a code file first");
-      if (editorMode === "chunk") commitChunkInternal(true);
+      const freshSel = (lastEditorSel && lastEditorSel.file === activeFile && (Date.now() - lastEditorSel.ts) < 15000) ? { ...lastEditorSel } : null;
+      if (editorMode === "chunk") commitChunkInternal(false);
       hideAllToolBars(true); activeToolMode = "range";
-      $("rangeBar").classList.remove("hidden"); $("rangeStartInput").value = ""; $("rangeEndInput").value = "";
-      $("rangeStartCount").textContent = "0/0"; $("rangeEndCount").textContent = "0/0"; $("rangeStartInput").focus();
+      $("rangeStartInput").dataset.clearing = "0";
+      $("rangeEndInput").dataset.clearing = "0";
+      $("rangeReplaceInput").dataset.clearing = "0";
+      $("rangeBar").classList.remove("hidden");
+      if (freshSel) {
+        pinnedStartOffset = freshSel.docOffset;
+        pinnedStartLen = freshSel.len;
+        $("rangeStartInput").value = previewSelLabel(freshSel.text);
+        $("rangeStartCount").textContent = "pin";
+        updateRangeSpanInfo();
+        if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
+        showToast("Start marked · Select End & tap Sel");
+      }
     });
     $("closeRangeBtn").addEventListener("click", () => hideAllToolBars(true));
-    $("rangeStartInput").addEventListener("input", () => runRangeStartSearch(true));
-    $("rangeStartPrevBtn").addEventListener("click", () => { if (!rangeStartMatches.length) return; rangeStartIdx = (rangeStartIdx - 1 + rangeStartMatches.length) % rangeStartMatches.length; $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`; scrollToOffset(rangeStartMatches[rangeStartIdx]); runRangeEndSearch(true); });
-    $("rangeStartNextBtn").addEventListener("click", () => { if (!rangeStartMatches.length) return; rangeStartIdx = (rangeStartIdx + 1) % rangeStartMatches.length; $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`; scrollToOffset(rangeStartMatches[rangeStartIdx]); runRangeEndSearch(true); });
-    $("rangeNextStepBtn").addEventListener("click", () => { if (rangeStartIdx < 0) return showToast("Enter a Start text first"); $("rangeEndRow").classList.remove("hidden"); $("rangeEndInput").focus(); runRangeEndSearch(true); });
-    $("rangeEndInput").addEventListener("input", () => runRangeEndSearch(true));
-    $("rangeEndPrevBtn").addEventListener("click", () => { if (!rangeEndMatches.length) return; rangeEndIdx = (rangeEndIdx - 1 + rangeEndMatches.length) % rangeEndMatches.length; $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`; scrollToOffset(rangeEndMatches[rangeEndIdx]); });
-    $("rangeEndNextBtn").addEventListener("click", () => { if (!rangeEndMatches.length) return; rangeEndIdx = (rangeEndIdx + 1) % rangeEndMatches.length; $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`; scrollToOffset(rangeEndMatches[rangeEndIdx]); });
+    $("rangeStartInput").addEventListener("input", () => { pinnedStartOffset = -1; pinnedStartLen = 0; runRangeStartSearch(true); });
+    $("rangeStartPrevBtn").addEventListener("click", () => { if (!rangeStartMatches.length) return; pinnedStartOffset = -1; pinnedStartLen = 0; rangeStartIdx = (rangeStartIdx - 1 + rangeStartMatches.length) % rangeStartMatches.length; $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`; scrollToOffset(rangeStartMatches[rangeStartIdx]); runRangeEndSearch(true, true); });
+    $("rangeStartNextBtn").addEventListener("click", () => { if (!rangeStartMatches.length) return; pinnedStartOffset = -1; pinnedStartLen = 0; rangeStartIdx = (rangeStartIdx + 1) % rangeStartMatches.length; $("rangeStartCount").textContent = `${rangeStartIdx + 1}/${rangeStartMatches.length}`; scrollToOffset(rangeStartMatches[rangeStartIdx]); runRangeEndSearch(true, true); });
+    $("rangeUseStartSelBtn").addEventListener("click", () => applyRangeSelectionFromCache("start"));
+
+    $("rangeEndInput").addEventListener("input", () => { pinnedEndOffset = -1; pinnedEndLen = 0; runRangeEndSearch(true); });
+    $("rangeEndPrevBtn").addEventListener("click", () => { if (!rangeEndMatches.length) return; pinnedEndOffset = -1; pinnedEndLen = 0; rangeEndIdx = (rangeEndIdx - 1 + rangeEndMatches.length) % rangeEndMatches.length; $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`; scrollToOffset(rangeEndMatches[rangeEndIdx]); updateRangeSpanInfo(); });
+    $("rangeEndNextBtn").addEventListener("click", () => { if (!rangeEndMatches.length) return; pinnedEndOffset = -1; pinnedEndLen = 0; rangeEndIdx = (rangeEndIdx + 1) % rangeEndMatches.length; $("rangeEndCount").textContent = `${rangeEndIdx + 1}/${rangeEndMatches.length}`; scrollToOffset(rangeEndMatches[rangeEndIdx]); updateRangeSpanInfo(); });
+    $("rangeUseEndSelBtn").addEventListener("click", () => applyRangeSelectionFromCache("end"));
+
+    $("executeRangeCopyBtn").addEventListener("click", async () => {
+      const b = getActiveRangeBounds();
+      if (!b) return showToast("Select valid start & end matches");
+      if (b.invalidOrder) return showToast("End must come after Start");
+      const chunk = b.full.slice(b.sPos, b.ePos);
+      const lnCount = countLinesBetween(b.full, b.sPos, b.ePos);
+      const ok = await copyTextSafe(chunk);
+      showToast(ok ? `Copied ${lnCount} ln (${chunk.length} ch) ✓` : "Copy blocked by browser");
+    });
+
+    $("toggleRangeReplaceBtn").addEventListener("click", () => {
+      const b = getActiveRangeBounds();
+      if (!b) return showToast("Select valid start & end matches");
+      if (b.invalidOrder) return showToast("End must come after Start");
+      const hidden = $("rangeReplaceRow").classList.toggle("hidden");
+      if (!hidden) { $("rangeReplaceInput").dataset.clearing = "0"; $("rangeReplaceInput").focus(); }
+    });
+
+    $("executeRangeReplaceBtn").addEventListener("click", () => {
+      const b = getActiveRangeBounds();
+      if (!b) return showToast("Select valid start & end matches");
+      if (b.invalidOrder) return showToast("End must come after Start");
+      pushUndo(activeFile, b.full);
+      const rep = $("rangeReplaceInput").value;
+      const targetLine = countLinesBetween(b.full, 0, b.sPos) - 1;
+      const updated = b.full.slice(0, b.sPos) + rep + b.full.slice(b.ePos);
+      lastEditorSel = null;
+      hideAllToolBars(true);
+      setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
+      pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      showToast("Replaced selected range ✓");
+    });
+
     $("executeRangeDeleteBtn").addEventListener("click", () => {
-      const sQ = $("rangeStartInput").value, eQ = $("rangeEndInput").value;
-      if (!sQ || rangeStartIdx < 0 || !eQ || rangeEndIdx < 0) return showToast("Select valid start & end matches");
-      const sPos = rangeStartMatches[rangeStartIdx], ePos = rangeEndMatches[rangeEndIdx] + eQ.length;
-      if (ePos <= sPos) return;
-      const full = getCurrentDocText(); pushUndo(activeFile, full);
-      const updated = full.slice(0, sPos) + full.slice(ePos);
-      hideAllToolBars(true); setDocText(updated, { scrollToLine: Math.max(0, offsetToLineCol(sPos).line - 2) });
-      pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated); showToast("Deleted text range");
+      const b = getActiveRangeBounds();
+      if (!b) return showToast("Select valid start & end matches");
+      if (b.invalidOrder) return showToast("End must come after Start");
+      pushUndo(activeFile, b.full);
+      const targetLine = countLinesBetween(b.full, 0, b.sPos) - 1;
+      const updated = b.full.slice(0, b.sPos) + b.full.slice(b.ePos);
+      lastEditorSel = null;
+      hideAllToolBars(true); setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
+      pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      showToast("Deleted selected range ✓");
     });
 
     /* Dropdowns, Privacy, Fullscreen, Symbol Bar, Wrap */
     moreMenuBtn.addEventListener("click", (e) => { e.stopPropagation(); clearSel(); const s = waDropdown.classList.contains("hidden"); waDropdown.classList.toggle("hidden", !s); moreMenuBtn.setAttribute("aria-expanded", String(s)); });
     previewMoreBtn.addEventListener("click", (e) => { e.stopPropagation(); clearSel(); const s = previewDropdown.classList.contains("hidden"); previewDropdown.classList.toggle("hidden", !s); previewMoreBtn.setAttribute("aria-expanded", String(s)); });
     document.addEventListener("click", (e) => {
-      if (!waDropdown.contains(e.target) && !moreMenuBtn.contains(e.target)) { waDropdown.classList.add("hidden"); moreMenuBtn.setAttribute("aria-expanded", "false"); }
+      if (!waDropdown.contains(e.target) && !moreMenuBtn.contains(e.target)) closeWaDropdown();
       if (!previewDropdown.contains(e.target) && !previewMoreBtn.contains(e.target)) { previewDropdown.classList.add("hidden"); previewMoreBtn.setAttribute("aria-expanded", "false"); }
       if (!$("fileAreaContextMenu").contains(e.target)) $("fileAreaContextMenu").classList.add("hidden");
     });
-    $("menuPrivacyBtn").addEventListener("click", () => { waDropdown.classList.add("hidden"); $("privacyModalOverlay").classList.remove("hidden"); });
+    $("menuPrivacyBtn").addEventListener("click", () => { closeWaDropdown(); $("privacyModalOverlay").classList.remove("hidden"); });
     $("closePrivacyTopBtn").onclick = $("closePrivacyBottomBtn").onclick = () => $("privacyModalOverlay").classList.add("hidden");
     $("privacyModalOverlay").addEventListener("click", (e) => { if (e.target === $("privacyModalOverlay")) $("privacyModalOverlay").classList.add("hidden"); });
 
-    function enterFS() { waDropdown.classList.add("hidden"); previewDropdown.classList.add("hidden"); closeMobileSidebar(); document.body.classList.add("app-fullscreen"); $("exitFullscreenBtn").classList.remove("hidden"); }
+    function enterFS() { closeWaDropdown(); previewDropdown.classList.add("hidden"); closeMobileSidebar(); document.body.classList.add("app-fullscreen"); $("exitFullscreenBtn").classList.remove("hidden"); }
     function exitFS() { document.body.classList.remove("app-fullscreen"); $("exitFullscreenBtn").classList.add("hidden"); }
     $("menuFullscreenBtn").addEventListener("click", enterFS);
     $("previewFullscreenBtn").addEventListener("click", enterFS);
@@ -2635,7 +3289,7 @@ Try these inside this preview:
       const h = symbolBar.classList.toggle("hidden");
       $("symbolBarState").textContent = h ? "OFF" : "ON";
       $("symbolBarState").classList.toggle("on", !h);
-      waDropdown.classList.add("hidden");
+      closeWaDropdown();
     });
     symbolBar.addEventListener("click", (e) => { const b = e.target.closest(".sym-key"); if (b) insertTextIntoActiveEditor(b.getAttribute("data-insert") || ""); });
 
@@ -2647,7 +3301,7 @@ Try these inside this preview:
       $("wordWrapState").classList.toggle("on", w);
       if (editorMode === "normal") lineNumbers.classList.toggle("hidden", w);
       if (editorMode === "chunk") chunkLineNumbers.classList.toggle("hidden", w);
-      waDropdown.classList.add("hidden");
+      closeWaDropdown();
       if (w && editorMode === "virtual") showToast("Wrap active in Edit mode");
     });
 
@@ -2782,7 +3436,7 @@ Try these inside this preview:
       exitMultiSelect(false); renderFileTree(); openFile(activeFile, { syncTree: false, persistMetaNow: true }); showToast("Selected items deleted");
     });
 
-    /* Touch Swipe & Long-Press Gestures */
+    /* Touch Swipe & Long-Press Gestures (Zero Blue Handles) */
     let gs = null, lp = null;
     fileTreeEl.addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1) return; clearSel();
@@ -2827,10 +3481,11 @@ Try these inside this preview:
       $("fileAreaContextMenu").classList.remove("hidden");
     });
 
-    /* Open File, Create, Cozy Dialog, Folder Sheet & ZIP */
+    /* Open File, Create, Custom Popup Dialog, Folder Sheet & ZIP */
     async function openFile(fileName, { syncTree = true, persistMetaNow = false } = {}) {
       const slot = getActiveSlot();
       if (!slot.fileList.includes(fileName)) return;
+      clearTimeout(chunkSyncTimer);
       if (editorMode === "chunk") commitChunkInternal(false);
       flushPendingFileSave();
       const reqId = ++openRequestId;
@@ -2855,16 +3510,23 @@ Try these inside this preview:
     async function showCozyPopup({ title = "Notice", message = "", icon = "✨", tone = "info", mode = "alert", defaultValue = "", confirmText = "OK", cancelText = "Cancel" }) {
       return new Promise((resolve) => {
         clearSel();
+        const overlay = $("cozyModalOverlay");
         $("cozyTitle").textContent = title; $("cozyMessage").textContent = message; $("cozyIcon").textContent = icon;
         $("cozyIconHalo").className = `cozy-icon-halo ${tone === "danger" ? "danger" : ""}`;
         $("cozyConfirmBtn").textContent = confirmText; $("cozyConfirmBtn").className = `cozy-btn confirm ${tone === "danger" ? "danger" : ""}`;
         $("cozyCancelBtn").textContent = cancelText; $("cozyCancelBtn").classList.toggle("hidden", mode === "alert");
         const inp = $("cozyInput"); inp.classList.toggle("hidden", mode !== "prompt"); inp.value = defaultValue;
-        $("cozyModalOverlay").classList.remove("hidden");
+        overlay.classList.remove("hidden");
         if (mode === "prompt") setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 40);
-        const done = (r) => { $("cozyModalOverlay").classList.add("hidden"); $("cozyConfirmBtn").onclick = null; $("cozyCancelBtn").onclick = null; inp.onkeydown = null; resolve(r); };
+        const done = (r) => {
+          overlay.classList.add("hidden");
+          $("cozyConfirmBtn").onclick = null; $("cozyCancelBtn").onclick = null;
+          overlay.onclick = null; inp.onkeydown = null;
+          resolve(r);
+        };
         $("cozyConfirmBtn").onclick = () => done(mode === "prompt" ? inp.value : true);
         $("cozyCancelBtn").onclick = () => done(mode === "prompt" ? null : false);
+        overlay.onclick = (e) => { if (e.target === overlay) done(mode === "prompt" ? null : false); };
         inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); done(inp.value); } else if (e.key === "Escape") { e.preventDefault(); done(null); } };
       });
     }
@@ -2913,7 +3575,7 @@ Try these inside this preview:
     $("sheetImportZipBtn").addEventListener("click", () => { pendingUploadFolder = sheetTargetFolder; closeFolderSheet(); $("zipInput").click(); });
     $("sheetUploadFilesBtn").addEventListener("click", () => { pendingUploadFolder = sheetTargetFolder; closeFolderSheet(); $("assetUploadInput").click(); });
     $("sheetExportZipBtn").addEventListener("click", async () => {
-      if (!(await ensureJSZip())) return;
+      if (!(await ensureJSZip())) { showToast("JSZip failed to load (offline?)"); return; }
       const folder = sheetTargetFolder; closeFolderSheet();
       const pre = folder + "/", zip = new JSZip();
       for (const p of getActiveFileList().filter((k) => k.startsWith(pre))) {
@@ -2966,12 +3628,12 @@ Try these inside this preview:
 
     $("zipInput").addEventListener("change", async (e) => {
       const f = e.target.files[0], targetFolder = pendingUploadFolder; pendingUploadFolder = "";
-      if (!f || !(await ensureJSZip())) { e.target.value = ""; return; }
+      if (!f || !(await ensureJSZip())) { if (f) showToast("JSZip failed to load (offline?)"); e.target.value = ""; return; }
       try {
         showToast("Importing ZIP...");
         const zip = await JSZip.loadAsync(f); const validPaths = [];
         zip.forEach((rel, entry) => { const norm = rel.replace(/\\/g, "/").replace(/^\/+/, ""); if (!norm || norm.startsWith("__MACOSX/") || norm.endsWith(".DS_Store") || entry.dir) return; validPaths.push(norm); });
-        if (!validPaths.length) return;
+        if (!validPaths.length) { showToast("ZIP is empty"); return; }
         let common = ""; const fp = validPaths[0].split("/");
         if (fp.length > 1 && validPaths.every((p) => p.startsWith(fp[0] + "/"))) common = fp[0] + "/";
         const pre = targetFolder ? `${targetFolder}/` : "", s = getActiveSlot();
@@ -2984,6 +3646,8 @@ Try these inside this preview:
         }
         renderFileTree(); openFile(findEntryHtml(targetFolder) || s.fileList[0], { syncTree: false, persistMetaNow: true });
         closeMobileSidebar(); showToast(`Loaded ${validPaths.length} files`);
+      } catch (err) {
+        showToast("Could not read ZIP file");
       } finally { e.target.value = ""; }
     });
 
@@ -3001,8 +3665,8 @@ Try these inside this preview:
     });
 
     $("menuSaveZipBtn").addEventListener("click", async () => {
-      waDropdown.classList.add("hidden"); if (editorMode === "chunk") commitChunkInternal(false);
-      if (!(await ensureJSZip())) return;
+      closeWaDropdown(); if (editorMode === "chunk") commitChunkInternal(false);
+      if (!(await ensureJSZip())) { showToast("JSZip failed to load (offline?)"); return; }
       const zip = new JSZip();
       for (const p of getActiveFileList()) {
         const c = await ensureFileLoaded(p);
@@ -3118,8 +3782,20 @@ Try these inside this preview:
     $("menuBtn").addEventListener("click", () => { clearSel(); sidebar.classList.toggle("open"); sidebarBackdrop.classList.toggle("show"); });
     sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
-    /* Bootstrap preview cleanly (window load ready!) */
-    window.addEventListener("DOMContentLoaded", async () => {
+    /* Ensure unsaved edits flush safely when backgrounding/closing tab */
+    window.addEventListener("pagehide", () => {
+      if (editorMode === "chunk") commitChunkInternal(false);
+      flushPendingFileSave();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (editorMode === "chunk") commitChunkInternal(false);
+        flushPendingFileSave();
+      }
+    });
+
+    /* Safe bootstrap whether DOMContentLoaded has already fired or not */
+    async function initApp() {
       applyTheme("cocoa", false);
       applyLogo(0, false);
       updateSlotBarUI();
@@ -3144,7 +3820,13 @@ Try these inside this preview:
         for (const [p, c] of Object.entries(DEFAULT_FILES)) idbSet(getFileKey(workspaces[0].id, p), c);
         persistMeta();
       }
-    });
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
