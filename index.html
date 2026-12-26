@@ -518,7 +518,6 @@
       font-family: var(--font-code); font-size: 12px; outline: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    /* Multi-line textarea styling for Find & Replace and Touch Replace */
     textarea.compact-search-input {
       padding: 6px 10px; line-height: 18px; resize: none;
       overflow-x: auto; overflow-y: auto; white-space: pre;
@@ -644,7 +643,6 @@
     }
     .tree-row.swipe-deleting { background: var(--danger-soft) !important; color: var(--danger) !important; border-color: var(--danger); }
     .tree-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-    /* pointer-events: none prevents double toggle when tapping checkbox inside row */
     .file-select-checkbox { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; pointer-events: none; }
     .tree-caret { font-size: 10px; width: 12px; color: var(--text-dim); flex-shrink: 0; transition: transform 0.16s ease; }
     .tree-caret.open { transform: rotate(90deg); color: var(--accent); }
@@ -747,7 +745,7 @@
     .v-code mark.hl-range-span { background: rgba(242, 142, 164, 0.22); color: inherit; }
     .v-trunc { color: var(--warn); font-size: 11px; }
 
-    /* Smooth 500-Line Edit Window */
+    /* Smooth 500-Line Window Editor */
     .chunk-editor-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-deep); }
     .chunk-header {
       display: flex; align-items: center; justify-content: space-between; gap: 4px;
@@ -1131,7 +1129,7 @@
 
       <div id="sidebarBackdrop" class="backdrop"></div>
 
-      <!-- Editor Stage (Normal / Virtual Fast / 500-Line Window / Asset Preview) -->
+      <!-- Editor Stage (Normal / Virtual Fast / Smooth 500-Line Window / Asset Preview) -->
       <main class="editor-wrapper">
         <div id="normalEditorWrap" class="normal-editor-wrap">
           <div id="lineNumbers" class="line-numbers">1</div>
@@ -1157,8 +1155,8 @@
             <span id="virtualMeta" class="virtual-meta">Fast View · Tap any line to edit</span>
             <div class="virtual-actions">
               <button id="virtualJumpBtn" type="button" class="v-pill-btn">Go Ln</button>
-              <button id="virtualFullEditBtn" type="button" class="v-pill-btn hidden" title="Open entire file with no line limit">Full</button>
-              <button id="virtualEditChunkBtn" type="button" class="v-pill-btn mint" title="Edit 500-line window smoothly">Edit</button>
+              <button id="virtualFullEditBtn" type="button" class="v-pill-btn" title="Open entire file with no line limit">Full</button>
+              <button id="virtualEditChunkBtn" type="button" class="v-pill-btn mint" title="Edit 500 lines smoothly">Edit</button>
             </div>
           </div>
           <div id="touchRangeBar" class="tool-strip-bar hidden">
@@ -1170,7 +1168,7 @@
               <button id="touchRangeClearBtn" type="button" class="strip-btn">Unselect</button>
             </div>
             <div id="touchRangeRepRow" class="tool-strip-row hidden">
-              <textarea id="touchRangeRepInput" rows="1" class="compact-search-input" placeholder="Replace selected block with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" data-lpignore="true"></textarea>
+              <textarea id="touchRangeRepInput" rows="1" class="compact-search-input" placeholder="Replace selected block with..." spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter"></textarea>
               <button id="touchRangeRepApplyBtn" type="button" class="strip-btn accent">Apply</button>
             </div>
           </div>
@@ -1185,9 +1183,9 @@
           <div class="chunk-header">
             <span id="chunkHeaderTitle" class="chunk-title">Ln 1–500</span>
             <div class="chunk-btns">
-              <button id="chunkPrevBtn" type="button" class="v-pill-btn" title="Previous 500 lines">▲</button>
-              <button id="chunkNextBtn" type="button" class="v-pill-btn" title="Next 500 lines">▼</button>
-              <button id="chunkExpandBtn" type="button" class="v-pill-btn" title="Expand edit window (+150 lines each side)">+</button>
+              <button id="chunkPrevBtn" type="button" class="v-pill-btn" title="Previous window">▲</button>
+              <button id="chunkNextBtn" type="button" class="v-pill-btn" title="Next window">▼</button>
+              <button id="chunkExpandBtn" type="button" class="v-pill-btn" title="Expand edit window (+250 lines each side)">+</button>
               <button id="chunkAllBtn" type="button" class="v-pill-btn" title="Load full file (no line limit)">All</button>
               <button id="chunkDoneBtn" type="button" class="v-pill-btn mint">Done ✓</button>
             </div>
@@ -1258,7 +1256,7 @@
       <div class="privacy-modal-body">
         <div class="privacy-section-card">
           <h4>1. 100% Local &amp; Offline-First</h4>
-          <p>PikaEdit stores all your HTML, CSS, JavaScript, ZIP imports, images, and audio assets locally inside your browser's IndexedDB. Nothing leaves your device.</p>
+          <p>PikaEdit stores all your HTML, CSS, JavaScript, ZIP imports, images, and audio assets locally inside your browser's IndexedDB with an automatic localStorage backup. Nothing leaves your device.</p>
         </div>
         <div class="privacy-section-card">
           <h4>2. Zero Tracking &amp; No Account</h4>
@@ -1648,14 +1646,15 @@ resetBtn.addEventListener("click", () => {
    • Long-press for section/multi-select menu
    • Tap section title to rename
 5. Large files (4,000–60,000+ lines) open in Fast View:
-   • Tap any line to edit a smooth 500-line window (▲ ▼ + All)
-   • Hold 3s on a line to select a block (Copy / Replace / Delete)
-   • Find & Replace supports multi-line blocks and auto-clears
-   • Clear All Code empties the active file (Undo restores it)`
+   • Tap any line to edit a smooth 500-line window (use ▲ ▼ + All)
+   • Hold 3 seconds on a line to start/end block selection
+   • Use Range: Copy / Del / Rep with typed text or "Sel"
+   • Find & Replace supports multi-line blocks & auto-clears
+   • Auto-backup to localStorage + IndexedDB keeps files safe`
     };
 
     /* =========================================================================
-       ISOLATED PREVIEW INDEXEDDB (Per-file keys with timeout guards)
+       ISOLATED INDEXEDDB + SYNCHRONOUS localStorage AUTO-BACKUP
     ========================================================================= */
     const DB_NAME = "PikaEditCozyPreviewDB";
     const DB_STORE = "workspace";
@@ -1665,7 +1664,7 @@ resetBtn.addEventListener("click", () => {
     const VIRTUAL_LINE_THRESHOLD = 220;
     const VIRTUAL_CHAR_THRESHOLD = 18000;
     const CHUNK_SIZE = 500;
-    const EXPAND_STEP = 150;
+    const EXPAND_STEP = 250;
     const MAX_DISPLAY_LINE_CHARS = 480;
     const OVERSCAN_ROWS = 32;
 
@@ -1708,12 +1707,21 @@ resetBtn.addEventListener("click", () => {
     }
 
     function idbSet(key, val) {
+      // Synchronous localStorage backup so phone restart/switch-off never loses files
+      try {
+        if (typeof val === "string" && val.length <= 350000) {
+          localStorage.setItem("pkb::" + key, val);
+        } else if (key === META_KEY) {
+          localStorage.setItem("pkb::" + key, JSON.stringify(val));
+        }
+      } catch (e) {}
       openWorkspaceDB().then((db) => {
         if (!db) return;
         try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).put(val, key); } catch (e) {}
       });
     }
     function idbDelete(key) {
+      try { localStorage.removeItem("pkb::" + key); } catch (e) {}
       openWorkspaceDB().then((db) => {
         if (!db) return;
         try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).delete(key); } catch (e) {}
@@ -1980,7 +1988,17 @@ resetBtn.addEventListener("click", () => {
     }
     async function ensureFileLoaded(path) {
       if (path in files) return files[path];
-      const val = await idbGet(getFileKey(getActiveSlot().id, path));
+      const fKey = getFileKey(getActiveSlot().id, path);
+      let val = await idbGet(fKey);
+      if (val === null) {
+        try {
+          const bk = localStorage.getItem("pkb::" + fKey);
+          if (bk !== null) {
+            val = bk;
+            idbSet(fKey, val);
+          }
+        } catch (e) {}
+      }
       files[path] = val !== null ? val : "";
       return files[path];
     }
@@ -2387,7 +2405,7 @@ resetBtn.addEventListener("click", () => {
       updateTouchRangeBar();
     }
 
-    /* Require a 3-second hold to prevent accidental selection while scrolling/reading */
+    /* Require a full 3-second press to prevent accidental line selection while scrolling */
     function startVirtualHold(ln, x, y) {
       clearTimeout(lpHoldTimer);
       lpJustTriggered = false;
@@ -2457,7 +2475,7 @@ resetBtn.addEventListener("click", () => {
       const hidden = $("touchRangeRepRow").classList.toggle("hidden");
       if (!hidden) {
         $("touchRangeRepInput").dataset.clearing = "0";
-        autoSizeToolTextarea($("touchRangeRepInput"));
+        $("touchRangeRepInput").style.height = "";
         $("touchRangeRepInput").focus();
       }
     });
@@ -2528,7 +2546,7 @@ resetBtn.addEventListener("click", () => {
       renderVirtualRows();
     });
 
-    /* 500-Line Smooth Edit Window (Prevents lag on 4,000–6,000+ line files; ▲/▼/+/All available) */
+    /* Smooth 500-Line Edit Window (tap any line to edit nearby 500 lines without lag) */
     function openChunkEditorAtLine(lineIdx, customStart = null, customEnd = null) {
       clearTimeout(chunkSyncTimer);
       if (!vLines.length) vLines = [""];
@@ -2540,11 +2558,8 @@ resetBtn.addEventListener("click", () => {
         chunkStart = 0;
         chunkEnd = vLines.length;
       } else {
-        chunkStart = Math.max(0, clamped - Math.floor(CHUNK_SIZE * 0.4));
+        chunkStart = Math.max(0, Math.min(clamped - Math.floor(CHUNK_SIZE * 0.4), vLines.length - CHUNK_SIZE));
         chunkEnd = Math.min(vLines.length, chunkStart + CHUNK_SIZE);
-        if (chunkEnd - chunkStart < CHUNK_SIZE) {
-          chunkStart = Math.max(0, chunkEnd - CHUNK_SIZE);
-        }
       }
       chunkDirty = false;
       chunkTextarea.classList.toggle("word-wrap", codeEditor.classList.contains("word-wrap"));
@@ -2555,6 +2570,11 @@ resetBtn.addEventListener("click", () => {
       chunkHeaderTitle.textContent = (chunkStart === 0 && chunkEnd >= vLines.length)
         ? `All ${vLines.length} lines`
         : `Ln ${chunkStart + 1}–${chunkEnd} / ${vLines.length}`;
+      const isPartial = !(chunkStart === 0 && chunkEnd >= vLines.length);
+      $("chunkPrevBtn").classList.toggle("hidden", !isPartial);
+      $("chunkNextBtn").classList.toggle("hidden", !isPartial);
+      $("chunkExpandBtn").classList.toggle("hidden", !isPartial);
+      $("chunkAllBtn").classList.toggle("hidden", !isPartial);
       showOnlyEditorView("chunk");
       renderChunkLineNumbers();
       const caretPos = Math.max(0, (lineStarts[clamped] || 0) - (lineStarts[chunkStart] || 0));
@@ -2824,7 +2844,7 @@ resetBtn.addEventListener("click", () => {
       setDocText(next); scheduleFileSave(getActiveSlot().id, activeFile, next); showToast("Redone");
     });
 
-    /* Sections (Rename, Switch, Delete — Complete & Fixed!) */
+    /* Sections (Rename, Switch, Delete) */
     function getSlotName(idx) { return workspaces[idx]?.name?.trim() || `Section ${idx + 1}`; }
     function updateSlotBarUI() {
       workspaceSlotLabel.textContent = `${getSlotName(currentSlotIndex)} (${currentSlotIndex + 1}/${workspaces.length})`;
@@ -2886,7 +2906,6 @@ resetBtn.addEventListener("click", () => {
     nextSlotBtn.addEventListener("click", (e) => { e.stopPropagation(); switchWorkspaceSlot(currentSlotIndex + 1, true); });
 
     /* Tools: Copy All, Clear All, Delete Lines, Find & Replace, Range Copy/Replace/Delete */
-    /* IME-safe clear defeats Samsung Keyboard / Android Chrome re-inserting composing text */
     function clearToolInput(el) {
       if (!el) return;
       el.dataset.clearing = "1";
@@ -3081,7 +3100,7 @@ resetBtn.addEventListener("click", () => {
       }
     }
 
-    /* Flexible multi-line & whitespace-tolerant fallback matcher (linear, zero-ReDoS) */
+    /* Flexible multi-line & whitespace-tolerant fallback matcher */
     function buildFlexibleFindRegex(rawQuery) {
       let cleaned = normalizeNewlines(rawQuery)
         .replace(/[\u200B-\u200D\uFEFF]/g, "")
@@ -3116,7 +3135,6 @@ resetBtn.addEventListener("click", () => {
       findQueryLen = q.length;
 
       if (q) {
-        // Pass 1: fast exact case-insensitive substring search
         const lt = text.toLowerCase(), lq = q.toLowerCase();
         let pos = 0;
         while ((pos = lt.indexOf(lq, pos)) !== -1) {
@@ -3126,7 +3144,6 @@ resetBtn.addEventListener("click", () => {
           if (findMatches.length >= 20000) break;
         }
 
-        // Pass 2: multi-line / indentation / NBSP / trailing-space tolerant fallback
         const needsFlexible = /[\n\t\u00A0\u200B-\u200D\uFEFF]/.test(q) || /[ ]{2,}/.test(q) || /^[ ]|[ ]$/.test(q);
         if (!findMatches.length && needsFlexible) {
           const rx = buildFlexibleFindRegex(q);
@@ -3205,7 +3222,6 @@ resetBtn.addEventListener("click", () => {
       const targetLine = countLinesBetween(full, 0, targetPos) - 1;
       const wasAll = repAll;
       if (wasAll) {
-        // Splice directly from exact match offsets & lengths (safe for multi-line & flexible matches)
         const parts = [];
         let cursor = 0, replaced = 0;
         for (let i = 0; i < findMatches.length; i++) {
@@ -3942,16 +3958,16 @@ resetBtn.addEventListener("click", () => {
     $("menuBtn").addEventListener("click", () => { clearSel(); sidebar.classList.toggle("open"); sidebarBackdrop.classList.toggle("show"); });
     sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
-    /* Ensure unsaved edits flush safely when backgrounding/closing tab */
-    window.addEventListener("pagehide", () => {
+    /* Ensure unsaved edits flush safely when backgrounding/closing/restarting */
+    function flushAllNow() {
       if (editorMode === "chunk") commitChunkInternal(false);
       flushPendingFileSave();
-    });
+      persistMeta();
+    }
+    window.addEventListener("beforeunload", flushAllNow);
+    window.addEventListener("pagehide", flushAllNow);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        if (editorMode === "chunk") commitChunkInternal(false);
-        flushPendingFileSave();
-      }
+      if (document.hidden) flushAllNow();
     });
 
     /* Safe bootstrap whether DOMContentLoaded has already fired or not */
@@ -3962,7 +3978,22 @@ resetBtn.addEventListener("click", () => {
       renderFileTree();
       setDocText(DEFAULT_FILES["index.html"], { resetScroll: true });
 
-      const meta = await idbGet(META_KEY, 1600);
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist();
+        }
+      } catch (e) {}
+
+      let meta = await idbGet(META_KEY, 1600);
+      if (!meta) {
+        try {
+          const rawMeta = localStorage.getItem("pkb::" + META_KEY);
+          if (rawMeta) {
+            meta = JSON.parse(rawMeta);
+            idbSet(META_KEY, meta);
+          }
+        } catch (e) {}
+      }
       if (meta && Array.isArray(meta.slots) && meta.slots.length > 0) {
         if (meta.theme) applyTheme(meta.theme, false);
         if (typeof meta.logoIdx === "number") applyLogo(meta.logoIdx, false);
