@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#201a27" />
-  <link rel="manifest" href="manifest.json" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2082,6 +2081,8 @@ resetBtn.addEventListener("click", () => {
     }
 
     virtualScroller.addEventListener("scroll", () => {
+      clearTimeout(lpHoldTimer);
+      lpHoldState = null;
       renderVirtualRows();
       scheduleVirtualRender();
     }, { passive: true });
@@ -2433,7 +2434,7 @@ resetBtn.addEventListener("click", () => {
     virtualRows.addEventListener("touchmove", (e) => {
       if (!lpHoldState || e.touches.length !== 1) return;
       const t = e.touches[0];
-      if (Math.abs(t.clientX - lpHoldState.x) > 10 || Math.abs(t.clientY - lpHoldState.y) > 10) {
+      if (Math.abs(t.clientX - lpHoldState.x) > 5 || Math.abs(t.clientY - lpHoldState.y) > 5) {
         lpHoldState.moved = true;
         clearTimeout(lpHoldTimer);
       }
@@ -3984,10 +3985,6 @@ resetBtn.addEventListener("click", () => {
           navigator.storage.persist();
         }
       } catch (e) {}
-
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      }
 
       let meta = await idbGet(META_KEY, 1600);
       if (!meta) {
