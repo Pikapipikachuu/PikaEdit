@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#201a27" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -241,7 +242,6 @@
       position: relative; overflow: hidden;
     }
 
-    /* Keyframe Animations (GPU-only transform/opacity, zero lag on large text) */
     @keyframes logoBounce {
       0% { transform: scale(1) rotate(0deg); }
       35% { transform: scale(0.86) rotate(-7deg); }
@@ -855,20 +855,50 @@
     .badge { padding: 2px 7px; border-radius: 999px; background: var(--mint-soft); color: var(--mint-bright); font-size: 11px; font-weight: 700; }
     .preview-frame { flex: 1; width: 100%; border: none; background: #fffaf5; }
     .console-panel {
-      height: 190px; background: var(--bg-deep); border-top: 1px solid var(--border);
+      height: 240px; background: var(--bg-deep); border-top: 1px solid var(--border-strong);
       display: flex; flex-direction: column; flex-shrink: 0;
     }
     .console-header {
-      display: flex; align-items: center; justify-content: space-between; padding: 7px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px;
       background: var(--bg-panel); border-bottom: 1px solid var(--border-soft); font-size: 11px; font-weight: 700; color: var(--text-muted);
     }
-    .console-logs { flex: 1; overflow-y: auto; padding: 8px 12px; font-family: var(--font-code); font-size: 12px; }
-    .log-line {
-      padding: 4px 8px; margin-bottom: 4px; border-radius: 8px;
-      background: var(--bg-panel); border: 1px solid var(--border-soft); word-break: break-word;
+    .console-filters { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .console-filters::-webkit-scrollbar { display: none; }
+    .c-filter-btn {
+      height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-muted); font-size: 10.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
-    .log-warn { color: var(--warn); background: rgba(248, 212, 119, 0.1); }
-    .log-error { color: var(--danger); background: var(--danger-soft); }
+    .c-filter-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-bright); }
+    .c-filter-btn.err-pill.has-err { color: var(--danger); border-color: rgba(242, 142, 164, 0.45); background: var(--danger-soft); }
+    .console-header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .console-header-actions .strip-btn { height: 24px; padding: 0 8px; font-size: 10.5px; border-radius: 8px; }
+    .console-logs { flex: 1; overflow-y: auto; padding: 8px 10px; font-family: var(--font-code); font-size: 11.8px; user-select: text; -webkit-user-select: text; }
+    .log-line {
+      display: flex; align-items: flex-start; gap: 7px;
+      padding: 5px 8px; margin-bottom: 4px; border-radius: 8px;
+      background: var(--bg-panel); border: 1px solid var(--border-soft); word-break: break-word;
+      white-space: pre-wrap; line-height: 1.45;
+    }
+    .log-time { font-size: 9.5px; color: var(--text-dim); flex-shrink: 0; margin-top: 2px; }
+    .log-body { flex: 1; min-width: 0; }
+    .log-cmd { background: var(--sky-soft); border-color: rgba(196, 181, 253, 0.25); color: var(--sky); }
+    .log-result { background: var(--mint-soft); border-color: rgba(151, 209, 164, 0.28); color: var(--mint-bright); }
+    .log-warn { color: var(--warn); background: rgba(248, 212, 119, 0.1); border-color: rgba(248, 212, 119, 0.28); }
+    .log-error { color: var(--danger); background: var(--danger-soft); border-color: rgba(242, 142, 164, 0.32); }
+    .log-debug { color: var(--text-muted); opacity: 0.85; }
+    .console-repl-row {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      background: var(--bg-panel); border-top: 1px solid var(--border-soft); flex-shrink: 0;
+    }
+    .console-prompt { color: var(--accent); font-family: var(--font-code); font-size: 13px; font-weight: 800; flex-shrink: 0; }
+    .console-repl-input {
+      flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-main);
+      font-family: var(--font-code); font-size: 12px; outline: none;
+    }
+    .console-repl-input:focus { border-color: var(--accent); }
+    .badge.has-err { background: var(--danger-soft); color: var(--danger); }
 
     body.app-fullscreen .brandbar, body.app-fullscreen .topbar, body.app-fullscreen .file-tabs-bar,
     body.app-fullscreen .tool-strip-bar, body.app-fullscreen .symbol-bar, body.app-fullscreen .preview-topbar { display: none !important; }
@@ -1029,6 +1059,7 @@
       <button id="menuWordWrapBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12a3 3 0 0 1 0 6h-3"/><polyline points="15 15 12 18 15 21"/></svg></span><span class="wa-item-label">Word Wrap</span><span id="wordWrapState" class="wa-item-badge">OFF</span></button>
       <button id="menuFullscreenBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span><span class="wa-item-label">Full Screen</span></button>
       <button id="menuPrivacyBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="wa-item-label">Privacy Policy</span></button>
+      <button id="menuRecoverBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="wa-item-label">Recover Lost Files</span></button>
       <div class="wa-divider"></div>
       <button id="menuSaveZipBtn" class="wa-menu-item" role="menuitem"><span class="wa-item-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></span><span class="wa-item-label">Export Project ZIP</span></button>
     </div>
@@ -1296,8 +1327,24 @@
     </div>
     <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"></iframe>
     <div id="consolePanel" class="console-panel hidden">
-      <div class="console-header"><span>CONSOLE LOGS</span><button id="clearConsoleBtn" class="strip-btn">Clear</button></div>
+      <div class="console-header">
+        <div id="consoleFilters" class="console-filters">
+          <button type="button" class="c-filter-btn active" data-filter="all">All</button>
+          <button type="button" class="c-filter-btn" data-filter="info">Log</button>
+          <button type="button" class="c-filter-btn" data-filter="warn">Warn</button>
+          <button type="button" class="c-filter-btn err-pill" data-filter="error" id="consoleErrFilterBtn">Err 0</button>
+        </div>
+        <div class="console-header-actions">
+          <button id="copyConsoleBtn" type="button" class="strip-btn">Copy</button>
+          <button id="clearConsoleBtn" type="button" class="strip-btn">Clear</button>
+        </div>
+      </div>
       <div id="consoleLogs" class="console-logs"></div>
+      <div class="console-repl-row">
+        <span class="console-prompt">&rsaquo;</span>
+        <input type="text" id="consoleReplInput" class="console-repl-input" placeholder="Run JS inside preview... (e.g. 2+2, document.title)" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="send" />
+        <button id="consoleReplRunBtn" type="button" class="strip-btn accent" style="height:30px;padding:0 10px;">Run</button>
+      </div>
     </div>
   </div>
 
@@ -1650,15 +1697,16 @@ resetBtn.addEventListener("click", () => {
    • Hold 3 seconds on a line to start/end block selection
    • Use Range: Copy / Del / Rep with typed text or "Sel"
    • Find & Replace supports multi-line blocks & auto-clears
-   • Auto-backup to localStorage + IndexedDB keeps files safe`
+   • Auto-backup to localStorage + IndexedDB + Recover Lost Files`
     };
 
     /* =========================================================================
-       ISOLATED INDEXEDDB + SYNCHRONOUS localStorage AUTO-BACKUP
+       ISOLATED INDEXEDDB + SYNCHRONOUS localStorage AUTO-BACKUP + RECOVERY
     ========================================================================= */
     const DB_NAME = "PikaEditCozyPreviewDB";
     const DB_STORE = "workspace";
     const META_KEY = "cozy_meta_v1";
+    const META_BACKUP_KEY = "cozy_meta_safe_v1";
 
     const LINE_H = 21;
     const VIRTUAL_LINE_THRESHOLD = 220;
@@ -1669,12 +1717,24 @@ resetBtn.addEventListener("click", () => {
     const OVERSCAN_ROWS = 32;
 
     let dbInstance = null;
-    function openWorkspaceDB(timeoutMs = 1500) {
-      return new Promise((resolve) => {
-        if (!window.indexedDB) return resolve(null);
-        if (dbInstance) return resolve(dbInstance);
+    let dbOpenPromise = null;
+    let isHydrated = false;
+    let dbHealthy = false;
+
+    function openWorkspaceDB(timeoutMs = 6000) {
+      if (!window.indexedDB) return Promise.resolve(null);
+      if (dbInstance) return Promise.resolve(dbInstance);
+      if (dbOpenPromise) return dbOpenPromise;
+
+      dbOpenPromise = new Promise((resolve) => {
         let done = false;
-        const finish = (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
+        const finish = (v) => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          dbOpenPromise = null;
+          resolve(v);
+        };
         const t = setTimeout(() => finish(null), timeoutMs);
         try {
           const req = window.indexedDB.open(DB_NAME, 1);
@@ -1682,49 +1742,163 @@ resetBtn.addEventListener("click", () => {
             const db = e.target.result;
             if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
           };
-          req.onsuccess = (e) => { dbInstance = e.target.result; finish(dbInstance); };
+          req.onsuccess = (e) => {
+            const db = e.target.result;
+            db.onclose = () => { if (dbInstance === db) dbInstance = null; };
+            db.onversionchange = () => {
+              try { db.close(); } catch (err) {}
+              if (dbInstance === db) dbInstance = null;
+            };
+            dbInstance = db;
+            dbHealthy = true;
+            finish(dbInstance);
+          };
           req.onerror = () => finish(null);
           req.onblocked = () => finish(null);
         } catch (e) { finish(null); }
       });
+      return dbOpenPromise;
     }
 
-    async function idbGet(key, timeoutMs = 1800) {
+    function lsSetSafe(fullKey, rawStr, isMeta = false) {
+      try {
+        localStorage.setItem(fullKey, rawStr);
+        return true;
+      } catch (e) {
+        if (!isMeta) return false;
+        try {
+          const backups = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("pkb::cfile::")) {
+              backups.push({ k, len: (localStorage.getItem(k) || "").length });
+            }
+          }
+          backups.sort((a, b) => b.len - a.len);
+          for (let i = 0; i < backups.length; i++) {
+            localStorage.removeItem(backups[i].k);
+            try {
+              localStorage.setItem(fullKey, rawStr);
+              return true;
+            } catch (retryErr) {}
+          }
+        } catch (err) {}
+        return false;
+      }
+    }
+
+    function readLocalMeta(key) {
+      try {
+        const raw = localStorage.getItem("pkb::" + key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && Array.isArray(parsed.slots) && parsed.slots.length > 0) ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function idbGet(key, timeoutMs = 4500, isRetry = false) {
       const db = await openWorkspaceDB();
       if (!db) return null;
-      return new Promise((resolve) => {
+      const res = await new Promise((resolve) => {
         let done = false;
         const finish = (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
-        const t = setTimeout(() => finish(null), timeoutMs);
+        const t = setTimeout(() => finish({ __err: "timeout" }), timeoutMs);
         try {
           const tx = db.transaction(DB_STORE, "readonly");
           const req = tx.objectStore(DB_STORE).get(key);
           req.onsuccess = () => finish(req.result !== undefined ? req.result : null);
-          req.onerror = () => finish(null);
-          tx.onabort = () => finish(null);
-        } catch (e) { finish(null); }
+          req.onerror = () => finish({ __err: "req" });
+          tx.onabort = () => finish({ __err: "abort" });
+        } catch (e) {
+          finish({ __err: "closed" });
+        }
+      });
+      if (res && typeof res === "object" && res.__err) {
+        if (!isRetry && res.__err === "closed") {
+          dbInstance = null;
+          return idbGet(key, timeoutMs, true);
+        }
+        return null;
+      }
+      return res;
+    }
+
+    async function idbGetAllKeys(timeoutMs = 5000) {
+      const db = await openWorkspaceDB();
+      if (!db) return [];
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
+        const t = setTimeout(() => finish([]), timeoutMs);
+        try {
+          const tx = db.transaction(DB_STORE, "readonly");
+          const store = tx.objectStore(DB_STORE);
+          if (!store.getAllKeys) return finish([]);
+          const req = store.getAllKeys();
+          req.onsuccess = () => finish(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => finish([]);
+          tx.onabort = () => finish([]);
+        } catch (e) { finish([]); }
+      });
+    }
+
+    function idbPutRaw(key, val, isRetry = false) {
+      return openWorkspaceDB().then((db) => {
+        if (!db) return false;
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = (ok) => { if (!done) { done = true; clearTimeout(t); resolve(ok); } };
+          const t = setTimeout(() => finish(false), 5000);
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.objectStore(DB_STORE).put(val, key);
+            tx.oncomplete = () => finish(true);
+            tx.onerror = () => finish(false);
+            tx.onabort = () => finish(false);
+          } catch (e) {
+            if (!isRetry) {
+              dbInstance = null;
+              idbPutRaw(key, val, true).then(resolve);
+            } else {
+              finish(false);
+            }
+          }
+        });
       });
     }
 
     function idbSet(key, val) {
-      // Synchronous localStorage backup so phone restart/switch-off never loses files
-      try {
-        if (typeof val === "string" && val.length <= 350000) {
-          localStorage.setItem("pkb::" + key, val);
-        } else if (key === META_KEY) {
-          localStorage.setItem("pkb::" + key, JSON.stringify(val));
-        }
-      } catch (e) {}
-      openWorkspaceDB().then((db) => {
-        if (!db) return;
-        try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).put(val, key); } catch (e) {}
-      });
+      const isMeta = key === META_KEY || key === META_BACKUP_KEY;
+      if (typeof val === "string" && val.length <= 350000) {
+        lsSetSafe("pkb::" + key, val, false);
+      } else if (isMeta) {
+        try { lsSetSafe("pkb::" + key, JSON.stringify(val), true); } catch (e) {}
+      }
+      return idbPutRaw(key, val, false);
     }
-    function idbDelete(key) {
+
+    function idbDelete(key, isRetry = false) {
       try { localStorage.removeItem("pkb::" + key); } catch (e) {}
-      openWorkspaceDB().then((db) => {
-        if (!db) return;
-        try { db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE).delete(key); } catch (e) {}
+      return openWorkspaceDB().then((db) => {
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, "readwrite");
+            tx.objectStore(DB_STORE).delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+          } catch (e) {
+            if (!isRetry) {
+              dbInstance = null;
+              idbDelete(key, true).then(resolve);
+            } else {
+              resolve(false);
+            }
+          }
+        });
       });
     }
 
@@ -1749,11 +1923,16 @@ resetBtn.addEventListener("click", () => {
     let browserTabBlobUrls = [];
     let currentPreviewHtmlFile = null;
     let logCount = 0;
+    let consoleErrCount = 0;
+    let consoleFilter = "all";
+    let consoleHistory = [];
+    let consoleHistoryIdx = -1;
     let sheetTargetFolder = "";
     let pendingUploadFolder = "";
     let isMultiSelectMode = false;
     let selectedPaths = new Set();
     let openRequestId = 0;
+    let isOpeningFile = false;
     let pendingFileSave = null;
     let fileSaveTimer = null;
     let metaSaveTimer = null;
@@ -1826,7 +2005,6 @@ resetBtn.addEventListener("click", () => {
     const symbolBar = $("symbolBar");
     const toastPill = $("toastPill");
 
-    /* Crisp inline SVG icons for files and folders */
     function getFileIconSvg(name) {
       const l = name.toLowerCase();
       if (l.endsWith(".html") || l.endsWith(".htm")) {
@@ -1856,26 +2034,26 @@ resetBtn.addEventListener("click", () => {
         : `<span class="fi-svg" style="color:var(--warn)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>`;
     }
 
-    /* Theme & Logo Switchers */
-    function applyTheme(themeName, notify = false) {
+    /* Theme & Logo Switchers (Guarded by save & isHydrated to prevent boot overwrite) */
+    function applyTheme(themeName, notify = false, save = true) {
       currentTheme = ["cocoa", "dusk", "matcha", "latte"].includes(themeName) ? themeName : "cocoa";
       document.documentElement.setAttribute("data-theme", currentTheme);
       const metaColor = { cocoa: "#201a27", dusk: "#1e182c", matcha: "#1a231f", latte: "#efe5d7" }[currentTheme];
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) themeMeta.setAttribute("content", metaColor);
       document.querySelectorAll(".theme-dot").forEach((d) => d.classList.toggle("active", d.dataset.t === currentTheme));
-      scheduleMetaSave();
+      if (save && isHydrated) scheduleMetaSave();
       if (notify) showToast(`Theme: ${currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1)} ✨`);
     }
 
-    function applyLogo(idx, notify = false) {
+    function applyLogo(idx, notify = false, save = true) {
       currentLogoIdx = ((idx % LOGO_STYLES.length) + LOGO_STYLES.length) % LOGO_STYLES.length;
       logoBadge.innerHTML = LOGO_STYLES[currentLogoIdx].svg;
       logoBadge.classList.remove("bouncing");
       void logoBadge.offsetWidth;
       logoBadge.classList.add("bouncing");
       document.querySelectorAll(".logo-pill-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.logo) === currentLogoIdx));
-      scheduleMetaSave();
+      if (save && isHydrated) scheduleMetaSave();
       if (notify) showToast(`Logo ${currentLogoIdx + 1}/${LOGO_STYLES.length}: ${LOGO_STYLES[currentLogoIdx].name}`);
     }
 
@@ -1912,7 +2090,6 @@ resetBtn.addEventListener("click", () => {
     function countLinesUpTo(s, limit) { let c = 1, i = -1; while (c < limit && (i = s.indexOf("\n", i + 1)) !== -1) c++; return c; }
     function shouldUseVirtual(str) { return !!str && (str.length >= VIRTUAL_CHAR_THRESHOLD || countLinesUpTo(str, VIRTUAL_LINE_THRESHOLD + 1) > VIRTUAL_LINE_THRESHOLD); }
 
-    /* Non-spreading safe splice — prevents call stack overflow & duplicate bugs on 100k+ lines */
     function spliceLinesSafe(arr, start, deleteCount, insertArr) {
       const safeStart = Math.max(0, Math.min(start, arr.length));
       const safeDel = Math.max(0, Math.min(deleteCount, arr.length - safeStart));
@@ -1924,7 +2101,6 @@ resetBtn.addEventListener("click", () => {
       for (let i = 0; i < tail.length; i++) arr.push(tail[i]);
     }
 
-    /* Reliable iframe/WebView clipboard copy using readonly offscreen textarea + async fallback */
     async function copyTextSafe(text) {
       const helper = document.createElement("textarea");
       helper.value = text;
@@ -1964,14 +2140,37 @@ resetBtn.addEventListener("click", () => {
     function removePathFromSlot(slot, p) { const i = slot.fileList.indexOf(p); if (i !== -1) slot.fileList.splice(i, 1); }
 
     function persistMeta() {
+      if (!isHydrated) return;
       const s = getActiveSlot();
       s.emptyFolders = emptyFolders;
       s.expandedFolders = Array.from(expandedFolders);
       s.activeFile = activeFile;
-      idbSet(META_KEY, { currentSlotIndex, slots: workspaces, theme: currentTheme, logoIdx: currentLogoIdx });
+      const payload = {
+        currentSlotIndex,
+        slots: workspaces,
+        theme: currentTheme,
+        logoIdx: currentLogoIdx,
+        savedAt: Date.now()
+      };
+      idbSet(META_KEY, payload);
+      if (workspaces.some((w) => w && Array.isArray(w.fileList) && w.fileList.length > 0)) {
+        idbSet(META_BACKUP_KEY, payload);
+      }
     }
-    function scheduleMetaSave() { clearTimeout(metaSaveTimer); metaSaveTimer = setTimeout(persistMeta, 250); }
+    function scheduleMetaSave() {
+      if (!isHydrated) return;
+      clearTimeout(metaSaveTimer);
+      metaSaveTimer = setTimeout(persistMeta, 250);
+    }
+    function cancelPendingSaveFor(slotId, path = null, isFolder = false) {
+      if (!pendingFileSave || pendingFileSave.slotId !== slotId) return;
+      if (!path || (isFolder ? pendingFileSave.path.startsWith(path + "/") : pendingFileSave.path === path)) {
+        pendingFileSave = null;
+        clearTimeout(fileSaveTimer);
+      }
+    }
     function scheduleFileSave(slotId, path, content) {
+      if (!isHydrated) return;
       pendingFileSave = { slotId, path, content };
       clearTimeout(fileSaveTimer);
       fileSaveTimer = setTimeout(() => {
@@ -2003,7 +2202,6 @@ resetBtn.addEventListener("click", () => {
       return files[path];
     }
 
-    // Undo / Redo Stacks
     const undoStack = {};
     const redoStack = {};
     let normalSnapTimer = null;
@@ -2040,7 +2238,6 @@ resetBtn.addEventListener("click", () => {
       return lo;
     }
 
-    /* Clean mode switching clears stale timers/buffers to prevent ghost re-splicing */
     function showOnlyEditorView(mode) {
       if (mode !== "chunk" && editorMode === "chunk") {
         clearTimeout(chunkSyncTimer);
@@ -2093,7 +2290,6 @@ resetBtn.addEventListener("click", () => {
       return files[activeFile] !== undefined ? files[activeFile] : codeEditor.value;
     }
 
-    /* Normal Editor Line Numbers & Highlights */
     let normalTotalLines = 1;
     function updateNormalLineNumbers(force = false) {
       if (editorMode !== "normal") return;
@@ -2199,7 +2395,6 @@ resetBtn.addEventListener("click", () => {
       highlightBackdrop.scrollLeft = codeEditor.scrollLeft;
     }
 
-    /* Virtual Fast Renderer (60fps even on 60,000+ lines) */
     let vRaf = null;
     function scheduleVirtualRender() {
       if (vRaf) return;
@@ -2407,7 +2602,6 @@ resetBtn.addEventListener("click", () => {
       updateTouchRangeBar();
     }
 
-    /* Require a full 3-second press to prevent accidental line selection while scrolling */
     function startVirtualHold(ln, x, y) {
       clearTimeout(lpHoldTimer);
       lpJustTriggered = false;
@@ -2498,6 +2692,7 @@ resetBtn.addEventListener("click", () => {
       pushUndo(activeFile, before);
       pushUndo(activeFile, full);
       scheduleFileSave(getActiveSlot().id, activeFile, full);
+      flushPendingFileSave();
       clearTouchRange(false);
       setDocText(full, { scrollToLine: Math.max(0, b.a - 2) });
       showToast("Replaced block ✓");
@@ -2513,6 +2708,7 @@ resetBtn.addEventListener("click", () => {
       pushUndo(activeFile, before);
       pushUndo(activeFile, full);
       scheduleFileSave(getActiveSlot().id, activeFile, full);
+      flushPendingFileSave();
       clearTouchRange(false);
       setDocText(full, { scrollToLine: Math.max(0, b.a - 2) });
       showToast(`Deleted ${count} ln ✓`);
@@ -2548,7 +2744,7 @@ resetBtn.addEventListener("click", () => {
       renderVirtualRows();
     });
 
-    /* Smooth 500-Line Edit Window (tap any line to edit nearby 500 lines without lag) */
+    /* Smooth 500-Line Edit Window */
     function openChunkEditorAtLine(lineIdx, customStart = null, customEnd = null) {
       clearTimeout(chunkSyncTimer);
       if (!vLines.length) vLines = [""];
@@ -2634,7 +2830,6 @@ resetBtn.addEventListener("click", () => {
       }
     }
 
-    /* Track exact selection (supports multi-line blocks up to 20,000 chars) */
     function captureSelectionFrom(el) {
       if (!el) return;
       const s = el.selectionStart || 0;
@@ -2654,7 +2849,6 @@ resetBtn.addEventListener("click", () => {
       if (ae === codeEditor || ae === chunkTextarea) captureSelectionFrom(ae);
     });
 
-    /* Guarded chunk input handler (prevents ghost block duplication) */
     chunkTextarea.addEventListener("input", () => {
       if (editorMode !== "chunk") return;
       chunkDirty = true;
@@ -2740,7 +2934,6 @@ resetBtn.addEventListener("click", () => {
       openChunkEditorAtLine(Math.min(vLines.length - 1, chunkEnd + Math.floor(CHUNK_SIZE * 0.3)));
     });
 
-    /* Fast Large-Paste Intercept in Normal Mode with double-event dedupe & editorMode guard */
     function interceptLargeInsert(rawText, start, end, ev) {
       if (editorMode !== "normal" || !rawText) return false;
       const now = Date.now();
@@ -2883,6 +3076,7 @@ resetBtn.addEventListener("click", () => {
       clearTimeout(chunkSyncTimer);
       if (editorMode === "chunk") { chunkDirty = false; chunkTextarea.value = ""; }
       const s = getActiveSlot();
+      cancelPendingSaveFor(s.id, null);
       for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
       if (workspaces.length <= 1) {
         workspaces[0] = createSlotMeta("Section 1");
@@ -3083,6 +3277,7 @@ resetBtn.addEventListener("click", () => {
       lastEditorSel = null;
       hideAllToolBars(true); setDocText(updated, { scrollToLine: Math.max(0, fromLn - 3) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      flushPendingFileSave();
       showToast(`Deleted lines ${fromLn}–${end}`);
     });
 
@@ -3102,7 +3297,6 @@ resetBtn.addEventListener("click", () => {
       }
     }
 
-    /* Flexible multi-line & whitespace-tolerant fallback matcher */
     function buildFlexibleFindRegex(rawQuery) {
       let cleaned = normalizeNewlines(rawQuery)
         .replace(/[\u200B-\u200D\uFEFF]/g, "")
@@ -3244,6 +3438,7 @@ resetBtn.addEventListener("click", () => {
       }
       setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      flushPendingFileSave();
       clearFindInputsAndState();
       if (editorMode === "virtual") renderVirtualRows(); else if (editorMode === "normal") refreshNormalHighlights();
       showToast(wasAll ? `Replaced ${count} matches` : "Replaced 1 match");
@@ -3429,6 +3624,7 @@ resetBtn.addEventListener("click", () => {
       hideAllToolBars(true);
       setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      flushPendingFileSave();
       showToast("Replaced selected range ✓");
     });
 
@@ -3442,6 +3638,7 @@ resetBtn.addEventListener("click", () => {
       lastEditorSel = null;
       hideAllToolBars(true); setDocText(updated, { scrollToLine: Math.max(0, targetLine - 2) });
       pushUndo(activeFile, updated); scheduleFileSave(getActiveSlot().id, activeFile, updated);
+      flushPendingFileSave();
       showToast("Deleted selected range ✓");
     });
 
@@ -3592,6 +3789,7 @@ resetBtn.addEventListener("click", () => {
 
     function deletePathInstant(path, type) {
       const s = getActiveSlot();
+      cancelPendingSaveFor(s.id, path, type === "folder");
       if (type === "folder") {
         const pre = path + "/";
         for (const p of [...s.fileList]) if (p.startsWith(pre)) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
@@ -3606,7 +3804,9 @@ resetBtn.addEventListener("click", () => {
       if (!selectedPaths.size) return;
       const s = getActiveSlot();
       for (const p of Array.from(selectedPaths)) {
-        if (s.fileList.includes(p)) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
+        const isFile = s.fileList.includes(p);
+        cancelPendingSaveFor(s.id, p, !isFile);
+        if (isFile) { delete files[p]; removePathFromSlot(s, p); idbDelete(getFileKey(s.id, p)); }
         else { const pre = p + "/"; for (const k of [...s.fileList]) if (k.startsWith(pre)) { delete files[k]; removePathFromSlot(s, k); idbDelete(getFileKey(s.id, k)); } emptyFolders = emptyFolders.filter((f) => f !== p && !f.startsWith(pre)); }
       }
       if (!s.fileList.length) { addPathToSlot(s, "index.html"); files["index.html"] = ""; }
@@ -3667,6 +3867,7 @@ resetBtn.addEventListener("click", () => {
       if (editorMode === "chunk") commitChunkInternal(false);
       flushPendingFileSave();
       const reqId = ++openRequestId;
+      isOpeningFile = true;
       activeFile = fileName; slot.activeFile = fileName; expandParentsOf(fileName); hideAllToolBars(true);
       if (syncTree) renderFileTree();
       if (persistMetaNow) persistMeta(); else scheduleMetaSave();
@@ -3683,6 +3884,7 @@ resetBtn.addEventListener("click", () => {
         setDocText(content || "", { resetScroll: true });
         if (!undoStack[undoKey(fileName)]) pushUndo(fileName, files[fileName]);
       }
+      isOpeningFile = false;
     }
 
     async function showCozyPopup({ title = "Notice", message = "", icon = "✨", tone = "info", mode = "alert", defaultValue = "", confirmText = "OK", cancelText = "Cancel" }) {
@@ -3733,7 +3935,9 @@ resetBtn.addEventListener("click", () => {
     $("rootUploadBtn").addEventListener("click", () => { pendingUploadFolder = ""; $("assetUploadInput").click(); });
     $("resetBtn").addEventListener("click", async () => {
       if (!(await showCozyPopup({ title: "Reset Section?", message: "Clear all files in this section and start fresh?", icon: "🧹", tone: "danger", mode: "confirm", confirmText: "Reset" }))) return;
-      const s = getActiveSlot(); for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
+      const s = getActiveSlot();
+      cancelPendingSaveFor(s.id, null);
+      for (const p of s.fileList) idbDelete(getFileKey(s.id, p));
       s.fileList = ["index.html", "style.css", "script.js"]; files = { "index.html": "", "style.css": "", "script.js": "" };
       emptyFolders = []; expandedFolders.clear(); for (const p of s.fileList) idbSet(getFileKey(s.id, p), "");
       openFile("index.html", { syncTree: true, persistMetaNow: true }); showToast("Section reset");
@@ -3856,7 +4060,138 @@ resetBtn.addEventListener("click", () => {
       setTimeout(() => URL.revokeObjectURL(u), 1500);
     });
 
-    /* Full VFS Live Runner & Console */
+    /* Recover Orphaned Files (Auto on Boot + Manual from Menu) */
+    $("menuRecoverBtn").addEventListener("click", async () => {
+      closeWaDropdown();
+      await recoverOrphanedWorkspaces({ manual: true, replacePlaceholder: false });
+    });
+
+    function isDefaultContentMatch(path, val) {
+      if (typeof val !== "string") return false;
+      if (val === "") return true;
+      return (path in DEFAULT_FILES) && normalizeNewlines(val) === normalizeNewlines(DEFAULT_FILES[path]);
+    }
+
+    function isFreshDefaultMeta(m) {
+      return (
+        m &&
+        Array.isArray(m.slots) &&
+        m.slots.length === 1 &&
+        m.slots[0].name === "Study Cafe" &&
+        Array.isArray(m.slots[0].fileList) &&
+        m.slots[0].fileList.length === Object.keys(DEFAULT_FILES).length &&
+        m.slots[0].fileList.every((p) => p in DEFAULT_FILES)
+      );
+    }
+
+    async function readBestMeta() {
+      const idbMeta = await idbGet(META_KEY, 5000);
+      const idbBackup = await idbGet(META_BACKUP_KEY, 5000);
+      const lsMeta = readLocalMeta(META_KEY);
+      const lsBackup = readLocalMeta(META_BACKUP_KEY);
+
+      const candidates = [idbMeta, idbBackup, lsMeta, lsBackup].filter(
+        (m) => m && Array.isArray(m.slots) && m.slots.length > 0
+      );
+      if (!candidates.length) return { meta: null, needsResync: false };
+
+      candidates.sort((a, b) => {
+        const aScore = isFreshDefaultMeta(a) ? 0 : 1;
+        const bScore = isFreshDefaultMeta(b) ? 0 : 1;
+        if (aScore !== bScore) return bScore - aScore;
+        return (b.savedAt || 0) - (a.savedAt || 0);
+      });
+      return { meta: candidates[0], needsResync: !idbMeta };
+    }
+
+    async function recoverOrphanedWorkspaces({ manual = false, replacePlaceholder = false } = {}) {
+      const knownIds = new Set(workspaces.map((w) => w && w.id).filter(Boolean));
+      const grouped = new Map();
+
+      const recordKey = (rawKey) => {
+        if (typeof rawKey !== "string") return;
+        const m = rawKey.match(/^cfile::([^:]+)::(.+)$/);
+        if (!m) return;
+        const [, slotId, path] = m;
+        if (knownIds.has(slotId)) return;
+        if (!grouped.has(slotId)) grouped.set(slotId, new Set());
+        grouped.get(slotId).add(path);
+      };
+
+      const idbKeys = await idbGetAllKeys(5000);
+      for (const k of idbKeys) recordKey(String(k));
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const lk = localStorage.key(i);
+          if (lk && lk.startsWith("pkb::cfile::")) recordKey(lk.slice(5));
+        }
+      } catch (e) {}
+
+      if (!grouped.size) {
+        if (manual) showToast("No orphaned files found");
+        return 0;
+      }
+
+      const recoveredSlots = [];
+      for (const [slotId, pathSet] of grouped.entries()) {
+        const paths = Array.from(pathSet).sort();
+        let hasRealUserData = false;
+        for (const p of paths) {
+          const fKey = getFileKey(slotId, p);
+          let val = await idbGet(fKey, 3000);
+          if (val === null) {
+            try { val = localStorage.getItem("pkb::" + fKey); } catch (e) {}
+          }
+          if (val === null) continue;
+          if (!(p in DEFAULT_FILES) || !isDefaultContentMatch(p, val)) {
+            hasRealUserData = true;
+            break;
+          }
+        }
+        if (!hasRealUserData) continue;
+
+        const entry =
+          paths.find((k) => k.toLowerCase() === "index.html") ||
+          paths.find((k) => k.toLowerCase().endsWith("/index.html")) ||
+          paths.find((k) => k.toLowerCase().endsWith(".html")) ||
+          paths[0];
+        recoveredSlots.push({
+          id: slotId,
+          name: `Recovered ${recoveredSlots.length + 1}`,
+          emptyFolders: [],
+          expandedFolders: [],
+          activeFile: entry,
+          fileList: paths
+        });
+      }
+
+      if (!recoveredSlots.length) {
+        if (manual) showToast("No lost custom files found");
+        return 0;
+      }
+
+      if (replacePlaceholder) {
+        workspaces = [...recoveredSlots];
+        currentSlotIndex = 0;
+      } else {
+        workspaces.push(...recoveredSlots);
+        currentSlotIndex = workspaces.length - recoveredSlots.length;
+      }
+
+      const s = getActiveSlot();
+      files = {};
+      emptyFolders = [...(s.emptyFolders || [])];
+      expandedFolders = new Set(s.expandedFolders || []);
+      activeFile = s.activeFile && s.fileList.includes(s.activeFile) ? s.activeFile : findEntryHtml() || s.fileList[0];
+      isHydrated = true;
+      updateSlotBarUI();
+      renderFileTree();
+      await openFile(activeFile, { syncTree: false, persistMetaNow: true });
+      showToast(`Recovered ${recoveredSlots.length} lost section${recoveredSlots.length > 1 ? "s" : ""}! ✨`, 3200);
+      return recoveredSlots.length;
+    }
+
+    /* Full VFS Live Runner & DevTools Console */
     function resolvePath(baseFile, targetPath) {
       if (!targetPath) return null; const t = targetPath.trim();
       if (/^(https?:|data:|blob:|#|mailto:|tel:|javascript:)/i.test(t)) return null;
@@ -3907,12 +4242,76 @@ resetBtn.addEventListener("click", () => {
           const u = lookupAssetUrl(res, map); return u ? `${attr}=${q}${u}${q}` : m;
         });
       const vfs = JSON.stringify({ baseFile: htmlPath, assets: map, pages: pagesMap || {}, ext: isExt });
-      const hook = `<script>(function(){const V=${vfs};function rM(r,o){if(!r||typeof r!=='string')return null;const t=r.trim();if(/^(https?:|data:|blob:|#|mailto:|tel:|javascript:)/i.test(t))return null;const c=t.split('?')[0].split('#')[0].replace(/\\\\/g,'/');const bp=V.baseFile.split('/');bp.pop();const w=c.startsWith('/')?[]:bp;for(const p of c.replace(/^\\/+/, '').split('/')){if(p&&p!=='.'){if(p==='..')w.pop();else w.push(p);}}const k=w.join('/');if(o[k])return o[k];const l=k.toLowerCase();const e=Object.keys(o).find(x=>x.toLowerCase()===l);if(e)return o[e];const b=l.split('/').pop();const f=b&&Object.keys(o).find(x=>x.toLowerCase().split('/').pop()===b);return f?o[f]:null;}const oF=window.fetch;if(oF)window.fetch=function(i,n){if(typeof i==='string'){const m=rM(i,V.assets);if(m)i=m;}return oF.call(this,i,n);};const oA=window.Audio;if(oA){window.Audio=function(s){return new oA(rM(s,V.assets)||s);};window.Audio.prototype=oA.prototype;}function hS(P){const d=P&&Object.getOwnPropertyDescriptor(P,'src');if(d&&d.set)Object.defineProperty(P,'src',{get:d.get,set:function(v){return d.set.call(this,rM(v,V.assets)||v);},configurable:true});}hS(HTMLImageElement.prototype);hS(HTMLMediaElement.prototype);hS(HTMLScriptElement.prototype);const oSA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){if(typeof v==='string'&&/^(src|href|poster)$/i.test(n)){const m=rM(v,V.assets);if(m)v=m;}return oSA.call(this,n,v);};document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(!h||/^(https?:|mailto:|tel:|#|javascript:|blob:)/i.test(h))return;if(h.split('?')[0].split('#')[0].toLowerCase().endsWith('.html')){if(!V.ext&&parent!==window){e.preventDefault();parent.postMessage({source:'pikaedit-nav',from:V.baseFile,to:h},'*');}else if(V.ext){const pu=rM(h,V.pages);if(pu){e.preventDefault();location.href=pu;}}}});if(!V.ext&&parent!==window){const s=(t,a)=>{try{parent.postMessage({source:'pikaedit-console',type:t,message:Array.from(a).map(x=>x instanceof Error?x.message:typeof x==='object'?JSON.stringify(x):String(x)).join(' ')},'*');}catch(e){}};const l=console.log,w=console.warn,er=console.error;console.log=function(){s('info',arguments);l.apply(console,arguments);};console.warn=function(){s('warn',arguments);w.apply(console,arguments);};console.error=function(){s('error',arguments);er.apply(console,arguments);};window.onerror=function(m,sr,ln){s('error',[m+' (Ln '+ln+')']);};}})();<\/script>`;
+      const hook = `<script>(function(){const V=${vfs};function rM(r,o){if(!r||typeof r!=='string')return null;const t=r.trim();if(/^(https?:|data:|blob:|#|mailto:|tel:|javascript:)/i.test(t))return null;const c=t.split('?')[0].split('#')[0].replace(/\\\\/g,'/');const bp=V.baseFile.split('/');bp.pop();const w=c.startsWith('/')?[]:bp;for(const p of c.replace(/^\\/+/, '').split('/')){if(p&&p!=='.'){if(p==='..')w.pop();else w.push(p);}}const k=w.join('/');if(o[k])return o[k];const l=k.toLowerCase();const e=Object.keys(o).find(x=>x.toLowerCase()===l);if(e)return o[e];const b=l.split('/').pop();const f=b&&Object.keys(o).find(x=>x.toLowerCase().split('/').pop()===b);return f?o[f]:null;}const oF=window.fetch;if(oF)window.fetch=function(i,n){if(typeof i==='string'){const m=rM(i,V.assets);if(m)i=m;}return oF.call(this,i,n);};const oA=window.Audio;if(oA){window.Audio=function(s){return new oA(rM(s,V.assets)||s);};window.Audio.prototype=oA.prototype;}function hS(P){const d=P&&Object.getOwnPropertyDescriptor(P,'src');if(d&&d.set)Object.defineProperty(P,'src',{get:d.get,set:function(v){return d.set.call(this,rM(v,V.assets)||v);},configurable:true});}hS(HTMLImageElement.prototype);hS(HTMLMediaElement.prototype);hS(HTMLScriptElement.prototype);const oSA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){if(typeof v==='string'&&/^(src|href|poster)$/i.test(n)){const m=rM(v,V.assets);if(m)v=m;}return oSA.call(this,n,v);};document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(!h||/^(https?:|mailto:|tel:|#|javascript:|blob:)/i.test(h))return;if(h.split('?')[0].split('#')[0].toLowerCase().endsWith('.html')){if(!V.ext&&parent!==window){e.preventDefault();parent.postMessage({source:'pikaedit-nav',from:V.baseFile,to:h},'*');}else if(V.ext){const pu=rM(h,V.pages);if(pu){e.preventDefault();location.href=pu;}}}});if(!V.ext&&parent!==window){const fmt=(x,seen)=>{if(x===undefined)return'undefined';if(x===null)return'null';if(typeof x==='string')return x;if(typeof x==='number'||typeof x==='boolean'||typeof x==='bigint')return String(x);if(typeof x==='symbol')return x.toString();if(typeof x==='function')return'[Function: '+(x.name||'anonymous')+']';if(x instanceof Error)return x.stack||(x.name+': '+x.message);if(typeof Node!=='undefined'&&x instanceof Node)return x.outerHTML?x.outerHTML.slice(0,180):x.nodeName;try{const s=seen||new WeakSet();return JSON.stringify(x,(k,v)=>{if(typeof v==='object'&&v!==null){if(s.has(v))return'[Circular]';s.add(v);}if(typeof v==='bigint')return v.toString()+'n';if(typeof v==='function')return'[Function]';return v;},2);}catch(e){return String(x);}};const send=(t,a)=>{try{parent.postMessage({source:'pikaedit-console',type:t,message:Array.from(a).map(x=>fmt(x)).join(' ')},'*');}catch(e){}};const oL=console.log,oI=console.info,oD=console.debug,oW=console.warn,oE=console.error,oC=console.clear,oT=console.table;console.log=function(){send('info',arguments);oL.apply(console,arguments);};console.info=function(){send('info',arguments);oI.apply(console,arguments);};console.debug=function(){send('debug',arguments);oD.apply(console,arguments);};console.warn=function(){send('warn',arguments);oW.apply(console,arguments);};console.error=function(){send('error',arguments);oE.apply(console,arguments);};console.table=function(d){send('info',[d]);if(oT)oT.apply(console,arguments);};console.clear=function(){parent.postMessage({source:'pikaedit-console',type:'clear',message:''},'*');if(oC)oC.apply(console,arguments);};window.addEventListener('error',function(ev){const loc=ev.lineno?' (Ln '+ev.lineno+(ev.colno?':'+ev.colno:'')+')':'';send('error',[ev.error?ev.error:(ev.message||'Script error')+loc]);});window.addEventListener('unhandledrejection',function(ev){send('error',['Unhandled Promise: '+fmt(ev.reason)]);});window.addEventListener('message',function(ev){if(!ev.data||ev.data.source!=='pikaedit-eval')return;try{const res=(0,eval)(ev.data.code);send('result',[res]);}catch(err){send('error',[err]);}});}})();<\/script>`;
       return /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (m) => m + hook) : hook + out;
+    }
+    function resetConsoleUI() {
+      logCount = 0;
+      consoleErrCount = 0;
+      $("consoleBadge").textContent = "0";
+      $("consoleBadge").classList.remove("has-err");
+      $("consoleErrFilterBtn").textContent = "Err 0";
+      $("consoleErrFilterBtn").classList.remove("has-err");
+      $("consoleLogs").innerHTML = "";
+    }
+    function applyConsoleFilter() {
+      $("consoleLogs").querySelectorAll(".log-line").forEach((el) => {
+        const t = el.getAttribute("data-type") || "info";
+        const show = consoleFilter === "all" ||
+          (consoleFilter === "info" && (t === "info" || t === "debug" || t === "cmd" || t === "result")) ||
+          t === consoleFilter;
+        el.classList.toggle("hidden", !show);
+      });
+    }
+    function appendConsoleLine(type, message) {
+      if (type === "clear") { resetConsoleUI(); return; }
+      logCount++;
+      $("consoleBadge").textContent = logCount;
+      if (type === "error") {
+        consoleErrCount++;
+        $("consoleBadge").classList.add("has-err");
+        $("consoleErrFilterBtn").textContent = `Err ${consoleErrCount}`;
+        $("consoleErrFilterBtn").classList.add("has-err");
+      }
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      const d = document.createElement("div");
+      const clsType = type === "warn" ? "warn" : type === "error" ? "error" : type === "cmd" ? "cmd" : type === "result" ? "result" : type === "debug" ? "debug" : "info";
+      d.className = `log-line log-${clsType}`;
+      d.setAttribute("data-type", type);
+      const prefix = type === "cmd" ? "› " : type === "result" ? "← " : "";
+      const timeEl = document.createElement("span");
+      timeEl.className = "log-time";
+      timeEl.textContent = ts;
+      const bodyEl = document.createElement("span");
+      bodyEl.className = "log-body";
+      bodyEl.textContent = prefix + message;
+      d.appendChild(timeEl);
+      d.appendChild(bodyEl);
+      if (consoleFilter !== "all" && !(consoleFilter === "info" && (type === "info" || type === "debug" || type === "cmd" || type === "result")) && type !== consoleFilter) {
+        d.classList.add("hidden");
+      }
+      $("consoleLogs").appendChild(d);
+      $("consoleLogs").scrollTop = $("consoleLogs").scrollHeight;
+    }
+    function runConsoleRepl() {
+      const inp = $("consoleReplInput");
+      const code = (inp.value || "").trim();
+      if (!code) return;
+      consoleHistory.unshift(code);
+      if (consoleHistory.length > 50) consoleHistory.pop();
+      consoleHistoryIdx = -1;
+      appendConsoleLine("cmd", code);
+      try {
+        $("previewFrame").contentWindow.postMessage({ source: "pikaedit-eval", code }, "*");
+      } catch (e) {
+        appendConsoleLine("error", String(e));
+      }
+      inp.value = "";
     }
     async function runProject(overrideHtml = null) {
       if (editorMode === "chunk") commitChunkInternal(false);
-      flushPendingFileSave(); logCount = 0; $("consoleBadge").textContent = "0"; $("consoleLogs").innerHTML = "";
+      flushPendingFileSave(); resetConsoleUI();
       for (const u of activeBlobUrls) { try { URL.revokeObjectURL(u); } catch (e) {} } activeBlobUrls = [];
       previewDropdown.classList.add("hidden");
       const target = (overrideHtml && getActiveFileList().includes(overrideHtml) ? overrideHtml : null) || (activeFile.endsWith(".html") && activeFile !== "components/card.html" ? activeFile : findEntryHtml());
@@ -3945,40 +4344,78 @@ resetBtn.addEventListener("click", () => {
     window.addEventListener("message", (e) => {
       if (!e.data) return;
       if (e.data.source === "pikaedit-console") {
-        logCount++; $("consoleBadge").textContent = logCount;
-        const d = document.createElement("div"); d.className = `log-line log-${e.data.type}`; d.textContent = `> ${e.data.message}`;
-        $("consoleLogs").appendChild(d); $("consoleLogs").scrollTop = $("consoleLogs").scrollHeight;
+        appendConsoleLine(e.data.type, e.data.message);
       } else if (e.data.source === "pikaedit-nav") {
         const dest = resolvePath(e.data.from, e.data.to);
         if (dest && getActiveFileList().includes(dest)) runProject(dest);
       }
     });
     $("consoleToggleBtn").addEventListener("click", () => $("consolePanel").classList.toggle("hidden"));
-    $("clearConsoleBtn").addEventListener("click", () => { logCount = 0; $("consoleBadge").textContent = "0"; $("consoleLogs").innerHTML = ""; });
+    $("clearConsoleBtn").addEventListener("click", resetConsoleUI);
+    $("copyConsoleBtn").addEventListener("click", async () => {
+      const lines = Array.from($("consoleLogs").querySelectorAll(".log-line:not(.hidden) .log-body")).map((el) => el.textContent).join("\n");
+      if (!lines) return showToast("Console is empty");
+      const ok = await copyTextSafe(lines);
+      showToast(ok ? "Copied console logs ✓" : "Copy blocked");
+    });
+    $("consoleFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".c-filter-btn");
+      if (!btn) return;
+      consoleFilter = btn.getAttribute("data-filter") || "all";
+      $("consoleFilters").querySelectorAll(".c-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      applyConsoleFilter();
+    });
+    $("consoleReplRunBtn").addEventListener("click", runConsoleRepl);
+    $("consoleReplInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); runConsoleRepl(); }
+      else if (e.key === "ArrowUp") {
+        if (consoleHistoryIdx + 1 < consoleHistory.length) {
+          consoleHistoryIdx++;
+          e.currentTarget.value = consoleHistory[consoleHistoryIdx];
+          e.preventDefault();
+        }
+      } else if (e.key === "ArrowDown") {
+        if (consoleHistoryIdx > 0) {
+          consoleHistoryIdx--;
+          e.currentTarget.value = consoleHistory[consoleHistoryIdx];
+        } else {
+          consoleHistoryIdx = -1;
+          e.currentTarget.value = "";
+        }
+        e.preventDefault();
+      }
+    });
 
     function closeMobileSidebar() { sidebar.classList.remove("open"); sidebarBackdrop.classList.remove("show"); }
     $("menuBtn").addEventListener("click", () => { clearSel(); sidebar.classList.toggle("open"); sidebarBackdrop.classList.toggle("show"); });
     sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
-    /* Ensure unsaved edits flush safely when backgrounding/closing/restarting */
+    /* Ensure unsaved edits flush safely when switching apps/closing/restarting */
     function flushAllNow() {
-      if (editorMode === "chunk") commitChunkInternal(false);
+      if (!isHydrated) return;
+      if (editorMode === "chunk") {
+        commitChunkInternal(false);
+      } else if (editorMode === "normal" && !isOpeningFile && activeFile && (activeFile in files) && codeEditor.value !== files[activeFile]) {
+        files[activeFile] = codeEditor.value;
+        pendingFileSave = { slotId: getActiveSlot().id, path: activeFile, content: codeEditor.value };
+      }
       flushPendingFileSave();
       persistMeta();
     }
+    window.addEventListener("blur", flushAllNow);
     window.addEventListener("beforeunload", flushAllNow);
     window.addEventListener("pagehide", flushAllNow);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) flushAllNow();
     });
 
-    /* Safe bootstrap whether DOMContentLoaded has already fired or not */
+    /* Safe bootstrap: NEVER writes defaults before reading IndexedDB + localStorage */
     async function initApp() {
-      applyTheme("cocoa", false);
-      applyLogo(0, false);
+      const quickMeta = readLocalMeta(META_KEY) || readLocalMeta(META_BACKUP_KEY);
+      applyTheme(quickMeta?.theme || "cocoa", false, false);
+      applyLogo(typeof quickMeta?.logoIdx === "number" ? quickMeta.logoIdx : 0, false, false);
       updateSlotBarUI();
       renderFileTree();
-      setDocText(DEFAULT_FILES["index.html"], { resetScroll: true });
 
       try {
         if (navigator.storage && navigator.storage.persist) {
@@ -3986,19 +4423,14 @@ resetBtn.addEventListener("click", () => {
         }
       } catch (e) {}
 
-      let meta = await idbGet(META_KEY, 1600);
-      if (!meta) {
-        try {
-          const rawMeta = localStorage.getItem("pkb::" + META_KEY);
-          if (rawMeta) {
-            meta = JSON.parse(rawMeta);
-            idbSet(META_KEY, meta);
-          }
-        } catch (e) {}
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
-      if (meta && Array.isArray(meta.slots) && meta.slots.length > 0) {
-        if (meta.theme) applyTheme(meta.theme, false);
-        if (typeof meta.logoIdx === "number") applyLogo(meta.logoIdx, false);
+
+      const { meta, needsResync } = await readBestMeta();
+      if (meta) {
+        if (meta.theme) applyTheme(meta.theme, false, false);
+        if (typeof meta.logoIdx === "number") applyLogo(meta.logoIdx, false, false);
         workspaces = meta.slots;
         currentSlotIndex = Math.min(Math.max(0, meta.currentSlotIndex || 0), workspaces.length - 1);
         const s = getActiveSlot();
@@ -4008,8 +4440,21 @@ resetBtn.addEventListener("click", () => {
         activeFile = s.activeFile && s.fileList.includes(s.activeFile) ? s.activeFile : findEntryHtml() || s.fileList[0];
         updateSlotBarUI();
         renderFileTree();
-        openFile(activeFile, { syncTree: false, persistMetaNow: false });
+        await openFile(activeFile, { syncTree: false, persistMetaNow: false });
+        const recovered = await recoverOrphanedWorkspaces({ manual: false, replacePlaceholder: false });
+        isHydrated = true;
+        if (recovered === 0 && needsResync) persistMeta();
       } else {
+        const recovered = await recoverOrphanedWorkspaces({ manual: false, replacePlaceholder: true });
+        if (recovered > 0) return;
+
+        if (!dbInstance && window.indexedDB) {
+          setDocText(DEFAULT_FILES["index.html"], { resetScroll: true });
+          showToast("Storage busy — reload app to load saved files", 3200);
+          return;
+        }
+        isHydrated = true;
+        setDocText(DEFAULT_FILES["index.html"], { resetScroll: true });
         for (const [p, c] of Object.entries(DEFAULT_FILES)) idbSet(getFileKey(workspaces[0].id, p), c);
         persistMeta();
       }
